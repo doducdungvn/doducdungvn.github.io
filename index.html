@@ -2165,11 +2165,11 @@
   <!-- FULLSCREEN OLED PURE BLACK SCREEN-OFF OVERLAY -->
   <!-- ======================================================= -->
   <div id="blackScreenOverlay" class="fixed inset-0 bg-black z-[9999] hidden flex-col items-center justify-between p-8 text-center cursor-pointer select-none" onclick="toggleBlackScreenMode()">
-    <div class="w-full flex justify-between items-center text-zinc-600 text-xs font-mono">
-      <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> OLED Audio Mode</span>
+    <div class="w-full flex justify-between items-center text-zinc-500 text-xs font-mono gap-2">
+      <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500"></span><span id="oledWakeStatus">OLED · Giữ sáng</span></span>
       <span id="oledClock">--:--:--</span>
     </div>
-    <div class="space-y-4 max-w-md px-4" onclick="event.stopPropagation()">
+    <div class="space-y-4 w-full max-w-md px-4" onclick="event.stopPropagation()">
       <div class="w-16 h-16 rounded-full border border-zinc-800 mx-auto flex items-center justify-center text-zinc-500 text-2xl">
         <i class="fa-solid fa-compact-disc vinyl-spin" id="oledSpinIcon"></i>
       </div>
@@ -2177,7 +2177,10 @@
         <h3 id="blackScreenTitle" class="text-zinc-200 font-bold text-lg truncate">Đang phát âm thanh…</h3>
         <p id="blackScreenArtist" class="text-zinc-500 text-xs truncate mt-0.5">Zeng Music</p>
       </div>
-      <div class="flex items-center justify-center gap-6 pt-2">
+      <div class="w-full h-1 rounded-full bg-zinc-900 overflow-hidden">
+        <div id="oledProgressBar" class="h-full bg-emerald-600/80 w-0 transition-all"></div>
+      </div>
+      <div class="flex items-center justify-center gap-6 pt-1">
         <button type="button" onclick="playPrevMusic()" class="w-12 h-12 rounded-full border border-zinc-800 text-zinc-300 flex items-center justify-center active:scale-95" aria-label="Bài trước">
           <i class="fa-solid fa-backward-step"></i>
         </button>
@@ -2189,8 +2192,9 @@
         </button>
       </div>
     </div>
-    <div class="text-zinc-700 text-xs space-y-1">
-      <p class="font-medium">Chạm màn hình hoặc nhấn <kbd class="px-1.5 py-0.5 rounded border border-zinc-800 font-mono">Esc</kbd> để bật lại</p>
+    <div class="text-zinc-600 text-xs space-y-1">
+      <p class="font-medium">Chạm vùng đen để mở lại — không bấm nút nguồn</p>
+      <p class="text-[10px] text-zinc-700 hidden sm:block">Nhấn <kbd class="px-1.5 py-0.5 rounded border border-zinc-800 font-mono">Esc</kbd> trên máy tính để thoát</p>
     </div>
   </div>
 
@@ -3655,21 +3659,92 @@
       startYtTimer();
     }
 
-    async function requestOledWakeLock() {
-      if ('wakeLock' in navigator) {
-        try { currentWakeLock = await navigator.wakeLock.request('screen'); } catch {}
+    let noSleepVideo = null;
+    let wasPlayingBeforeHide = false;
+
+    function updateOledWakeStatus(text) {
+      const el = document.getElementById('oledWakeStatus');
+      if (el) el.textContent = text;
+    }
+
+    function startNoSleepVideoFallback() {
+      try {
+        if (!noSleepVideo) {
+          const canvas = document.createElement('canvas');
+          canvas.width = 2; canvas.height = 2;
+          const ctx = canvas.getContext('2d');
+          if (ctx) { ctx.fillStyle = '#000000'; ctx.fillRect(0, 0, 2, 2); }
+          if (!canvas.captureStream) return false;
+          const stream = canvas.captureStream(1);
+          noSleepVideo = document.createElement('video');
+          noSleepVideo.setAttribute('playsinline', '');
+          noSleepVideo.setAttribute('webkit-playsinline', '');
+          noSleepVideo.setAttribute('muted', '');
+          noSleepVideo.muted = true;
+          noSleepVideo.loop = true;
+          noSleepVideo.srcObject = stream;
+          noSleepVideo.style.cssText = 'position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;left:-10px;top:-10px;';
+          document.body.appendChild(noSleepVideo);
+        }
+        const p = noSleepVideo.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+        return true;
+      } catch { return false; }
+    }
+
+    function stopNoSleepVideoFallback() {
+      if (noSleepVideo) {
+        try { noSleepVideo.pause(); } catch {}
       }
     }
+
+    async function requestOledWakeLock() {
+      let ok = false;
+      // Fallback runs synchronously inside user tap for Safari iOS & HTTP LAN
+      const fbOk = startNoSleepVideoFallback();
+      if ('wakeLock' in navigator) {
+        try {
+          currentWakeLock = await navigator.wakeLock.request('screen');
+          currentWakeLock.addEventListener('release', () => { currentWakeLock = null; });
+          ok = true;
+        } catch {}
+      }
+      if (ok) updateOledWakeStatus('OLED · Wake Lock đang bật');
+      else if (fbOk) updateOledWakeStatus('OLED · Giữ sáng dự phòng');
+      else updateOledWakeStatus('OLED · Chế độ tối');
+    }
+
     function releaseOledWakeLock() {
+      stopNoSleepVideoFallback();
       if (currentWakeLock) {
         try { currentWakeLock.release(); } catch {}
         currentWakeLock = null;
       }
     }
+
     document.addEventListener('visibilitychange', () => {
       const overlay = document.getElementById('blackScreenOverlay');
-      if (document.visibilityState === 'visible' && overlay && !overlay.classList.contains('hidden')) {
+      if (document.visibilityState === 'hidden') {
+        wasPlayingBeforeHide = isMusicPlaying;
+        return;
+      }
+      // Returning to visible: re-acquire Wake Lock if OLED overlay is open
+      if (overlay && !overlay.classList.contains('hidden')) {
         requestOledWakeLock();
+      }
+      // Auto-resume playback if OS paused it while screen was locked
+      if (wasPlayingBeforeHide && currentMusicIdx !== -1 && !isMusicPlaying) {
+        setTimeout(() => {
+          if (activePlayerType === 'youtube') {
+            sendYtIframeCommand('playVideo');
+            if (ytPlayer && ytReady && typeof ytPlayer.playVideo === 'function') { try { ytPlayer.playVideo(); } catch {} }
+            updateMusicPlayStateUI(true);
+          } else if (activePlayerType === 'audio' && audioElement.paused) {
+            audioElement.play().then(() => updateMusicPlayStateUI(true)).catch(() => {});
+          } else if (activePlayerType === 'video' && videoElement.paused) {
+            videoElement.play().then(() => updateMusicPlayStateUI(true)).catch(() => {});
+          }
+        }, 220);
       }
     });
 
@@ -3965,11 +4040,13 @@
       const sb = document.getElementById('musicSeekBar');
       const mp = document.getElementById('mini-player-progress');
       const mmp = document.getElementById('mobMiniProgress');
+      const oledProg = document.getElementById('oledProgressBar');
       const ct = document.getElementById('musicCurrentTime');
       const td = document.getElementById('musicTotalDuration');
       if (sb) sb.value = pct;
       if (mp) mp.style.width = `${pct}%`;
       if (mmp) mmp.style.width = `${pct}%`;
+      if (oledProg) oledProg.style.width = `${pct}%`;
       if (ct) ct.textContent = formatTimeSec(cur);
       if (td) td.textContent = formatTimeSec(dur);
 
