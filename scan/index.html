@@ -5,7 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>ScanPro — Quét tài liệu chuyên nghiệp phía Client</title>
 <meta name="description" content="Ứng dụng quét tài liệu giống CamScanner Premium, chạy 100% trên trình duyệt, không tải dữ liệu lên máy chủ.">
-<meta name="theme-color" content="#0D9488">
+<meta name="theme-color" id="metaThemeColor" content="#0D9488">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="ScanPro">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./icon-192.png">
 
 <!-- Google Fonts (Vietnamese support) -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -103,6 +110,7 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
   font-family: var(--font-sans);
   font-size: 13px;
   line-height: 1.45;
@@ -110,6 +118,10 @@ html, body {
   background: var(--bg-app);
   -webkit-font-smoothing: antialiased;
   user-select: none;
+}
+
+button, .page-card, .filter-card, .chip, .sig-item, .mob-nav-btn, .tab-btn {
+  -webkit-tap-highlight-color: transparent;
 }
 
 input, textarea, select, button {
@@ -175,15 +187,15 @@ button:disabled {
 
 /* ==================== TOP BAR ==================== */
 .topbar {
-  height: var(--topbar-h);
-  min-height: var(--topbar-h);
+  height: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
+  min-height: calc(var(--topbar-h) + env(safe-area-inset-top, 0px));
   background: var(--bg-surface);
   border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 0 12px;
+  padding: env(safe-area-inset-top, 0px) 12px 0;
   z-index: 40;
   box-shadow: var(--shadow-sm);
 }
@@ -1450,10 +1462,91 @@ input[type="range"]::-moz-range-thumb {
 
 .shutter-btn:active::after { transform: scale(0.88); background: #CCFBF1; }
 
+.shutter-wrap {
+  position: relative;
+  width: 78px;
+  height: 78px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.shutter-ring-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.shutter-ring-bg {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 4;
+}
+
+.shutter-ring-fill {
+  fill: none;
+  stroke: #14B8A6;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-dasharray: 226.19;
+  stroke-dashoffset: 226.19;
+  transition: stroke-dashoffset 0.14s linear;
+}
+
+.shutter-ring-svg.hidden { display: none; }
+
+.cam-auto-hud {
+  position: absolute;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(20, 184, 166, 0.55);
+  color: #F8FAFC;
+  font-size: 12.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 6;
+  backdrop-filter: blur(6px);
+}
+
+.cam-auto-hud.hidden { display: none; }
+
+.cam-auto-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #14B8A6;
+  flex-shrink: 0;
+}
+
+.cam-auto-hud.holding .cam-auto-dot {
+  background: #2DD4BF;
+  box-shadow: 0 0 8px #2DD4BF;
+}
+
+.cam-auto-hud.captured .cam-auto-dot {
+  background: #22C55E;
+}
+
+.cam-auto-hud.warn .cam-auto-dot {
+  background: #F59E0B;
+}
+
 .cam-top-controls {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .cam-mode-pill {
@@ -1466,11 +1559,50 @@ input[type="range"]::-moz-range-thumb {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .cam-mode-pill.active {
   background: var(--accent);
   color: #FFFFFF;
+}
+
+.nup-options {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border);
+}
+
+.nup-options.hidden { display: none; }
+
+.nup-summary {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  font-weight: 500;
+  color: var(--accent-text);
+  background: var(--accent-soft);
+  padding: 2px 8px;
+  border-radius: 99px;
+  white-space: nowrap;
+}
+
+@media (max-width: 520px) {
+  .camera-modal .modal-header { padding-left: 10px; padding-right: 10px; gap: 6px; }
+  .camera-modal .modal-title { font-size: 13px; gap: 5px; white-space: nowrap; overflow: hidden; }
+  #camModalTitle { display: none; }
+  .cam-mode-pill { font-size: 11.5px; padding: 5px 9px; gap: 4px; }
+  .cam-top-controls { gap: 5px; }
+  .shutter-wrap { width: 84px; height: 84px; }
+  .shutter-btn { width: 68px; height: 68px; }
+  .shutter-btn::after { width: 52px; height: 52px; }
+  .cam-auto-hud { font-size: 12px; padding: 5px 12px; top: 10px; }
 }
 
 .batch-strip {
@@ -1754,13 +1886,16 @@ input[type="range"]::-moz-range-thumb {
   .hide-mobile { display: none !important; }
   .show-mobile { display: inline-flex; }
 
-  .topbar { padding: 0 8px; gap: 6px; }
+  .topbar { padding: env(safe-area-inset-top, 0px) 8px 0; gap: 5px; }
   .brand span { display: none; }
-  .doc-title-wrap { max-width: 130px; }
-  .doc-title-input { width: 100%; min-width: 60px; font-size: 12.5px; }
-  .cv-pill { padding: 3px 7px; font-size: 10.5px; }
+  .topbar-right { gap: 4px; }
+  .topbar-right .btn { height: 30px; min-width: 30px; padding: 0 7px; }
+  .topbar-right .btn-icon { width: 30px; padding: 0; }
+  .doc-title-wrap { max-width: 118px; }
+  .doc-title-input { width: 100%; min-width: 56px; font-size: 12.5px; }
+  .cv-pill { padding: 3px 6px; font-size: 10.5px; gap: 4px; }
   .cv-pill .cv-label { display: none; }
-  .cv-mini-bar { width: 26px; }
+  .cv-mini-bar { width: 22px; }
 
   .workspace {
     grid-template-columns: 1fr;
@@ -1791,7 +1926,23 @@ input[type="range"]::-moz-range-thumb {
   }
 
   .inspector-tabs { display: none; }
-  .drawer-handle-bar { display: flex; }
+  .drawer-handle-bar {
+    display: flex;
+    position: relative;
+    padding-top: 18px;
+    touch-action: none;
+  }
+  .drawer-handle-bar::before {
+    content: '';
+    position: absolute;
+    top: 7px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 38px;
+    height: 4px;
+    border-radius: 99px;
+    background: var(--border-strong);
+  }
 
   .pages-list {
     flex-direction: row;
@@ -1816,13 +1967,197 @@ input[type="range"]::-moz-range-thumb {
 
   .id-slots { grid-template-columns: 1fr; }
 
+  .input, .select, .textarea { font-size: 16px; }
+
+  /* Fullscreen native camera modal on mobile */
+  #cameraModal { padding: 0; }
+  .camera-modal {
+    max-width: 100%;
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: none;
+  }
+  .camera-modal .modal-header {
+    padding-top: calc(12px + env(safe-area-inset-top, 0px));
+  }
+  .camera-controls {
+    padding: 14px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+  }
+  .shutter-btn { width: 72px; height: 72px; }
+  .shutter-btn::after { width: 54px; height: 54px; }
+
+  /* Compact touch-friendly modals on small screens */
+  .modal-backdrop { padding: 10px; }
+  .modal .btn:not(.btn-icon) { min-height: 40px; }
+  .modal-body { padding: 14px; }
+  .modal-footer { padding: 10px 14px; }
+
   .toast-container {
-    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    top: calc(60px + env(safe-area-inset-top, 0px));
+    bottom: auto;
     left: 50%;
     transform: translateX(-50%);
     width: calc(100% - 24px);
     max-width: 360px;
   }
+  .app-shell:has(#pwaInstallBanner:not(.hidden)) ~ .toast-container {
+    top: calc(114px + env(safe-area-inset-top, 0px));
+  }
+}
+
+/* Mobile Quick Crop Action Pill */
+.mobile-crop-fab {
+  display: none;
+  position: absolute;
+  bottom: 58px;
+  left: 50%;
+  transform: translateX(-50%);
+  align-items: center;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 999px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
+  z-index: 16;
+  max-width: calc(100% - 20px);
+  white-space: nowrap;
+}
+.mobile-crop-fab .btn {
+  border-radius: 999px;
+  height: 36px;
+  padding: 0 13px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+@media (max-width: 960px) {
+  .mobile-crop-fab.visible { display: inline-flex; }
+}
+
+/* Coarse pointer (phones/tablets): larger slider thumbs */
+@media (pointer: coarse) {
+  input[type="range"] { height: 6px; }
+  input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; }
+  input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
+}
+
+/* Mobile page count badge inside bottom bar */
+.mob-nav-btn { position: relative; }
+.mob-badge {
+  position: absolute;
+  top: 4px;
+  right: calc(50% - 17px);
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.mob-badge.hidden { display: none; }
+
+/* PWA Install Banner */
+.pwa-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--accent-soft);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-primary);
+  z-index: 38;
+  flex-shrink: 0;
+}
+.pwa-banner.hidden { display: none; }
+.pwa-banner-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.pwa-banner-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.pwa-banner-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.pwa-banner-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+.pwa-banner-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pwa-banner-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+/* iOS install steps */
+.ios-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ios-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.ios-step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-weight: 700;
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.hide-mobile-sm { display: inline-flex; }
+.show-mobile-sm { display: none; }
+
+@media (max-width: 520px) {
+  .hide-mobile-sm { display: none !important; }
+  .show-mobile-sm { display: inline-flex; }
+  .empty-card { padding: 26px 18px; }
+  .empty-actions { flex-direction: column; }
+  .empty-actions .btn { width: 100%; height: 44px; font-size: 13.5px; }
+  .stage-badge { top: 8px; font-size: 11.5px; padding: 4px 10px; }
+  .doc-title-wrap { max-width: 96px; }
+  .brand-mark { width: 26px; height: 26px; }
 }
 
 .checkbox-row {
@@ -1890,10 +2225,14 @@ input[type="range"]::-moz-range-thumb {
   <symbol id="i-fit" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></symbol>
   <symbol id="i-clipboard" viewBox="0 0 24 24"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></symbol>
   <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+  <symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></symbol>
+  <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></symbol>
 </svg>
 
 <!-- Hidden File Inputs -->
 <input type="file" id="fileInputMain" accept="image/jpeg,image/png,image/webp,application/pdf,.pdf" multiple hidden>
+<input type="file" id="nativeCamInput" accept="image/*" capture="environment" hidden>
 <input type="file" id="sigUploadInput" accept="image/jpeg,image/png,image/webp" hidden>
 <input type="file" id="idFrontInput" accept="image/jpeg,image/png,image/webp" hidden>
 <input type="file" id="idBackInput" accept="image/jpeg,image/png,image/webp" hidden>
@@ -1941,11 +2280,30 @@ input[type="range"]::-moz-range-thumb {
       <button type="button" class="btn btn-ghost btn-icon hide-mobile" id="btnNewDoc" title="Tạo tài liệu mới / Xóa phiên làm việc">
         <svg class="icon"><use href="#i-file-plus"/></svg>
       </button>
+      <button type="button" class="btn btn-secondary hidden" id="btnInstallApp" title="Cài đặt ScanPro thành ứng dụng">
+        <svg class="icon icon-sm"><use href="#i-smartphone"/></svg>
+        <span class="hide-mobile">Cài ứng dụng</span>
+      </button>
       <button type="button" class="btn btn-ghost btn-icon" id="btnToggleTheme" title="Chuyển chế độ Sáng / Tối">
         <svg class="icon" id="themeIcon"><use href="#i-moon"/></svg>
       </button>
     </div>
   </header>
+
+  <!-- PWA INSTALL BANNER -->
+  <div class="pwa-banner hidden" id="pwaInstallBanner" role="region" aria-label="Cài đặt ứng dụng">
+    <div class="pwa-banner-info">
+      <img src="./icon-192.png" alt="ScanPro" class="pwa-banner-icon">
+      <div class="pwa-banner-text">
+        <span class="pwa-banner-title">Cài đặt ScanPro lên thiết bị</span>
+        <span class="pwa-banner-sub">Mở toàn màn hình, quét nhanh & dùng cả khi offline</span>
+      </div>
+    </div>
+    <div class="pwa-banner-actions">
+      <button type="button" class="btn btn-primary btn-sm" id="btnBannerInstall">Cài đặt</button>
+      <button type="button" class="btn btn-ghost btn-icon btn-sm" id="btnBannerDismiss" title="Ẩn thông báo"><svg class="icon icon-sm"><use href="#i-x"/></svg></button>
+    </div>
+  </div>
 
   <!-- 3-COLUMN WORKSPACE -->
   <div class="workspace">
@@ -1998,10 +2356,23 @@ input[type="range"]::-moz-range-thumb {
               <svg class="icon icon-sm"><use href="#i-idcard"/></svg>Scan CCCD 2 mặt
             </button>
           </div>
-          <div class="empty-hints">
+          <div class="empty-hints hide-mobile-sm">
             Kéo thả tệp vào đây hoặc nhấn <kbd>Ctrl</kbd>+<kbd>V</kbd> để dán ảnh
           </div>
+          <div class="empty-hints show-mobile-sm">
+            Chụp trực tiếp hoặc chọn nhiều ảnh / PDF từ máy
+          </div>
         </div>
+      </div>
+
+      <!-- Mobile Quick Crop Action Pill (only shown on <= 960px in Crop tab when drawer closed) -->
+      <div class="mobile-crop-fab" id="mobileCropFab">
+        <button type="button" class="btn btn-secondary" id="btnMobAutoDetect">
+          <svg class="icon icon-sm"><use href="#i-wand"/></svg>Tự chọn viền
+        </button>
+        <button type="button" class="btn btn-crop" id="btnMobApplyCrop">
+          <svg class="icon icon-sm"><use href="#i-check"/></svg>Áp dụng cắt
+        </button>
       </div>
 
       <!-- Floating Bottom Viewport Controls -->
@@ -2362,6 +2733,7 @@ input[type="range"]::-moz-range-thumb {
     <div class="mobile-bottom-inner">
       <button type="button" class="mob-nav-btn" data-mob="pages">
         <svg class="icon icon-sm"><use href="#i-layers"/></svg><span>Trang</span>
+        <span class="mob-badge hidden" id="mobPageBadge">0</span>
       </button>
       <button type="button" class="mob-nav-btn" data-mob="crop">
         <svg class="icon icon-sm"><use href="#i-crop"/></svg><span>Cắt viền</span>
@@ -2421,6 +2793,10 @@ input[type="range"]::-moz-range-thumb {
         <span id="camModalTitle">Chụp tài liệu</span>
       </div>
       <div class="cam-top-controls">
+        <button type="button" class="cam-mode-pill" id="btnCamAuto" title="Tự động chụp ngay khi giữ yên máy">
+          <svg class="icon icon-sm"><use href="#i-target"/></svg>
+          <span id="camAutoLabel">Tự chụp</span>
+        </button>
         <button type="button" class="cam-mode-pill active" id="btnCamBatch" title="Bật/tắt chế độ chụp liên tục nhiều trang">
           <svg class="icon icon-sm"><use href="#i-layers"/></svg>
           <span id="camBatchLabel">Chụp liên tục</span>
@@ -2433,6 +2809,10 @@ input[type="range"]::-moz-range-thumb {
 
     <div class="camera-viewport">
       <video id="cameraVideo" autoplay playsinline muted></video>
+      <div class="cam-auto-hud hidden" id="camAutoHud">
+        <span class="cam-auto-dot"></span>
+        <span id="camAutoHudText">Giữ yên máy để tự chụp</span>
+      </div>
       <svg class="camera-grid-svg" id="cameraGridSvg" viewBox="0 0 100 100" preserveAspectRatio="none">
         <line x1="33.33" y1="0" x2="33.33" y2="100" stroke="#FFFFFF" stroke-width="0.35" stroke-dasharray="1.5 1.5"/>
         <line x1="66.66" y1="0" x2="66.66" y2="100" stroke="#FFFFFF" stroke-width="0.35" stroke-dasharray="1.5 1.5"/>
@@ -2444,9 +2824,14 @@ input[type="range"]::-moz-range-thumb {
         <svg class="icon icon-xl" style="color:#F59E0B;"><use href="#i-camera"/></svg>
         <div id="cameraErrorMsg" style="font-size:14px;font-weight:600;">Không thể truy cập camera</div>
         <div style="font-size:12.5px;color:#94A3B8;max-width:340px;">Hãy cấp quyền camera cho trình duyệt hoặc chọn ảnh trực tiếp từ thiết bị.</div>
-        <button type="button" class="btn btn-primary" id="btnCamFallbackUpload">
-          <svg class="icon icon-sm"><use href="#i-upload"/></svg>Chọn ảnh từ máy
-        </button>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;">
+          <button type="button" class="btn btn-primary" id="btnCamNativeFallback">
+            <svg class="icon icon-sm"><use href="#i-camera"/></svg>Camera gốc điện thoại
+          </button>
+          <button type="button" class="btn btn-secondary" id="btnCamFallbackUpload" style="background:rgba(255,255,255,0.12);color:#FFFFFF;border-color:rgba(255,255,255,0.2);">
+            <svg class="icon icon-sm"><use href="#i-upload"/></svg>Chọn ảnh từ máy
+          </button>
+        </div>
       </div>
     </div>
 
@@ -2465,7 +2850,13 @@ input[type="range"]::-moz-range-thumb {
         </button>
       </div>
 
-      <button type="button" class="shutter-btn" id="btnCamShutter" title="Chụp ảnh"></button>
+      <div class="shutter-wrap">
+        <svg class="shutter-ring-svg hidden" id="camAutoRingSvg" viewBox="0 0 80 80" aria-hidden="true">
+          <circle class="shutter-ring-bg" cx="40" cy="40" r="36"/>
+          <circle class="shutter-ring-fill" id="camAutoRing" cx="40" cy="40" r="36"/>
+        </svg>
+        <button type="button" class="shutter-btn" id="btnCamShutter" title="Chụp ảnh"></button>
+      </div>
 
       <div style="display:flex;align-items:center;gap:8px;min-width:110px;justify-content:flex-end;">
         <button type="button" class="btn btn-primary" id="btnCamDone">
@@ -2669,8 +3060,26 @@ input[type="range"]::-moz-range-thumb {
             </select>
           </div>
         </div>
+        <div class="field">
+          <label for="expPagesPerSheet">Bố cục ghép trang (N-up)</label>
+          <select id="expPagesPerSheet" class="select">
+            <option value="1" selected>1 ảnh / 1 mặt giấy (Mặc định)</option>
+            <option value="2">Ghép 2 ảnh / 1 mặt giấy</option>
+            <option value="4">Ghép 4 ảnh / 1 mặt giấy (Lưới 2×2)</option>
+          </select>
+        </div>
+        <div class="nup-options hidden" id="expNupOptions">
+          <label class="checkbox-row">
+            <input type="checkbox" id="expGridBorder" checked>
+            <span>Kẻ khung viền mờ dễ cắt</span>
+          </label>
+          <span class="nup-summary" id="expNupSummary">0 ảnh → 0 mặt giấy</span>
+        </div>
         <button type="button" class="btn btn-primary btn-full" id="btnDoExportPdf" style="height:38px;font-weight:600;">
           <svg class="icon icon-sm"><use href="#i-download"/></svg>Tải xuống tệp PDF
+        </button>
+        <button type="button" class="btn btn-secondary btn-full hidden" id="btnSharePdf" style="height:38px;">
+          <svg class="icon icon-sm"><use href="#i-share"/></svg>Chia sẻ PDF nhanh
         </button>
       </div>
 
@@ -2685,6 +3094,9 @@ input[type="range"]::-moz-range-thumb {
         </div>
         <button type="button" class="btn btn-secondary btn-full" id="btnExportCurrentImg" style="height:36px;">
           <svg class="icon icon-sm"><use href="#i-download"/></svg>Tải trang hiện tại
+        </button>
+        <button type="button" class="btn btn-secondary btn-full hidden" id="btnShareImg" style="height:36px;">
+          <svg class="icon icon-sm"><use href="#i-share"/></svg>Chia sẻ ảnh trang hiện tại
         </button>
         <button type="button" class="btn btn-primary btn-full" id="btnExportAllZip" style="height:38px;font-weight:600;">
           <svg class="icon icon-sm"><use href="#i-layers"/></svg>Tải toàn bộ các trang (.zip)
@@ -2711,6 +3123,36 @@ input[type="range"]::-moz-range-thumb {
     <div class="modal-footer">
       <button type="button" class="btn btn-secondary" data-close-modal="newDocModal">Hủy</button>
       <button type="button" class="btn btn-danger" id="btnConfirmNewDoc">Xóa phiên & tạo mới</button>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== MODAL: iOS INSTALL GUIDE ==================== -->
+<div class="modal-backdrop" id="iosInstallModal" role="dialog" aria-modal="true" aria-label="Cài đặt ScanPro trên iPhone/iPad">
+  <div class="modal modal-sm">
+    <div class="modal-header">
+      <div class="modal-title"><svg class="icon"><use href="#i-smartphone"/></svg>Cài đặt trên iPhone / iPad</div>
+      <button type="button" class="btn btn-ghost btn-icon btn-sm" data-close-modal="iosInstallModal"><svg class="icon"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="modal-body">
+      <p class="section-desc">Thêm <strong>ScanPro</strong> ra màn hình chính để mở toàn màn hình như ứng dụng thật và sử dụng ngay cả khi không có mạng.</p>
+      <div class="ios-steps">
+        <div class="ios-step">
+          <span class="ios-step-num">1</span>
+          <span>Nhấn nút <strong>Chia sẻ</strong> <svg class="icon icon-sm" style="vertical-align:middle;margin:0 2px;color:var(--accent-text);"><use href="#i-share"/></svg> ở thanh dưới trình duyệt Safari.</span>
+        </div>
+        <div class="ios-step">
+          <span class="ios-step-num">2</span>
+          <span>Cuộn xuống và chọn mục <strong>"Thêm vào Màn hình chính"</strong> (Add to Home Screen).</span>
+        </div>
+        <div class="ios-step">
+          <span class="ios-step-num">3</span>
+          <span>Nhấn <strong>"Thêm"</strong> (Add) ở góc trên bên phải để hoàn tất cài đặt.</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary btn-full" data-close-modal="iosInstallModal">Đã hiểu</button>
     </div>
   </div>
 </div>
@@ -4313,6 +4755,10 @@ function applyTheme(theme, persist = true) {
   if (icon) {
     icon.innerHTML = `<use href="#${state.theme === 'dark' ? 'i-sun' : 'i-moon'}"/>`;
   }
+  const metaTheme = getEl('metaThemeColor');
+  if (metaTheme) {
+    metaTheme.setAttribute('content', state.theme === 'dark' ? '#161B22' : '#0D9488');
+  }
   if (persist) {
     try { localStorage.setItem('scanpro_theme', state.theme); } catch (_) {}
     scheduleSave();
@@ -4321,6 +4767,7 @@ function applyTheme(theme, persist = true) {
 }
 
 function setActiveTab(tab, openMobileDrawer = false) {
+  // Ensure mobile crop fab and drawer states stay accurate on setActiveTab('pages')
   if (tab === 'pages') {
     if (window.innerWidth <= 960) {
       getEl('panelRight').classList.remove('drawer-open');
@@ -4328,6 +4775,7 @@ function setActiveTab(tab, openMobileDrawer = false) {
       const willOpen = !left.classList.contains('drawer-open');
       left.classList.toggle('drawer-open', willOpen);
       updateMobileNavHighlight(willOpen ? 'pages' : state.activeTab);
+      updateMobileCropFab();
     }
     return;
   }
@@ -4362,6 +4810,7 @@ function setActiveTab(tab, openMobileDrawer = false) {
     });
   }
   updateStageBadge();
+  updateMobileCropFab();
   fitView();
   scheduleRender();
 }
@@ -4376,6 +4825,17 @@ function closeMobileDrawers() {
   getEl('panelLeft').classList.remove('drawer-open');
   getEl('panelRight').classList.remove('drawer-open');
   updateMobileNavHighlight(state.activeTab);
+  updateMobileCropFab();
+}
+
+function updateMobileCropFab() {
+  const fab = getEl('mobileCropFab');
+  if (!fab) return;
+  const page = getActivePage();
+  const drawerOpen = getEl('panelLeft').classList.contains('drawer-open') ||
+                     getEl('panelRight').classList.contains('drawer-open');
+  const show = !!(page && state.activeTab === 'crop' && !drawerOpen);
+  fab.classList.toggle('visible', show);
 }
 
 function updateStageBadge() {
@@ -4498,7 +4958,8 @@ async function renderMainCanvas() {
   }
 
   const pad = window.innerWidth <= 960 ? 20 : 42;
-  const bottomPad = window.innerWidth <= 960 ? 58 : 66;
+  const fabShown = window.innerWidth <= 960 && getEl('mobileCropFab')?.classList.contains('visible');
+  const bottomPad = window.innerWidth <= 960 ? (fabShown ? 108 : 58) : 66;
   const availW = Math.max(100, cw - pad * 2);
   const availH = Math.max(100, ch - pad - bottomPad);
   const baseScale = Math.min(availW / srcCanvas.width, availH / srcCanvas.height);
@@ -4737,7 +5198,7 @@ function updateCanvasCursor() {
 }
 
 /* ==================== 2.5x MAGNIFIER LOUPE ==================== */
-function showLoupe(sourceCanvas, normX, normY, clientX, clientY) {
+function showLoupe(sourceCanvas, normX, normY, clientX, clientY, isTouch = false) {
   if (!sourceCanvas) return;
   const size = 136;
   const zoom = 2.5;
@@ -4794,11 +5255,12 @@ function showLoupe(sourceCanvas, normX, normY, clientX, clientY) {
   loupeCtx.fill();
   loupeCtx.restore();
 
-  // Position above touch/cursor, flip below if close to top edge
+  // Position above touch/cursor, with extra vertical clearance on touchscreens
   const half = size / 2;
+  const gap = isTouch ? 58 : 34;
   let left = clientX - half;
-  let top = clientY - size - 34;
-  if (top < 12) top = clientY + 34;
+  let top = clientY - size - gap;
+  if (top < 12) top = clientY + gap;
   left = clamp(left, 8, window.innerWidth - size - 8);
   loupeCanvas.style.left = `${left}px`;
   loupeCanvas.style.top = `${top}px`;
@@ -4869,6 +5331,13 @@ mainCanvas.addEventListener('pointerdown', (e) => {
   }
 
   const p = getCanvasPoint(e);
+
+  // Tapping empty area on mobile closes any open bottom drawer
+  if (window.innerWidth <= 960 &&
+      (getEl('panelLeft').classList.contains('drawer-open') || getEl('panelRight').classList.contains('drawer-open'))) {
+    closeMobileDrawers();
+    return;
+  }
 
   // Middle mouse or Pan mode or Spacebar
   if (e.button === 1 || state.panMode || state.spacePressed) {
@@ -5026,7 +5495,7 @@ mainCanvas.addEventListener('pointermove', (e) => {
     const ny = clamp(n.y, 0, 1);
     page.corners[interaction.index] = { x: nx, y: ny };
     const cache = renderCache.get(page.id);
-    showLoupe(cache?.orientedCanvas, nx, ny, e.clientX, e.clientY);
+    showLoupe(cache?.orientedCanvas, nx, ny, e.clientX, e.clientY, e.pointerType === 'touch');
     scheduleRender();
     return;
   }
@@ -5168,7 +5637,13 @@ let draggedPageId = null;
 
 function renderPageList() {
   const list = getEl('pagesList');
-  getEl('pageCountBadge').textContent = String(state.pages.length);
+  const count = state.pages.length;
+  getEl('pageCountBadge').textContent = String(count);
+  const mobBadge = getEl('mobPageBadge');
+  if (mobBadge) {
+    mobBadge.textContent = String(count);
+    mobBadge.classList.toggle('hidden', count === 0);
+  }
   list.innerHTML = '';
 
   if (state.pages.length === 0) {
@@ -5326,6 +5801,7 @@ function syncInspectorToPage() {
   updateUndoRedoButtons();
   updateSelectedSigControls();
   updateStageBadge();
+  updateMobileCropFab();
 
   if (!page) {
     getEl('ocrOutput').value = '';
@@ -5563,6 +6039,135 @@ let camBatchMode = true;
 let camBatchCaptures = [];
 let camTarget = 'pages'; // 'pages' | 'id-front' | 'id-back'
 
+// Steady-Hold Auto-Capture state
+let camAutoMode = false;
+let camAutoTimer = null;
+let camAutoPhase = 'armed'; // 'armed' | 'holding' | 'wait_move'
+let camSteadySince = 0;
+let camWaitMoveSince = 0;
+let camPrevFrame = null;
+const camMotionW = 96;
+const camMotionH = 72;
+const camMotionCanvas = document.createElement('canvas');
+camMotionCanvas.width = camMotionW;
+camMotionCanvas.height = camMotionH;
+const camMotionCtx = camMotionCanvas.getContext('2d', { willReadFrequently: true });
+const CAM_RING_CIRC = 2 * Math.PI * 36; // 226.19
+
+function setAutoRingProgress(fraction) {
+  const ring = getEl('camAutoRing');
+  if (!ring) return;
+  const f = clamp(fraction, 0, 1);
+  ring.style.strokeDashoffset = String(CAM_RING_CIRC * (1 - f));
+}
+
+function setAutoHud(text, mood = '') {
+  const hud = getEl('camAutoHud');
+  const lbl = getEl('camAutoHudText');
+  if (!hud || !lbl) return;
+  lbl.textContent = text;
+  hud.className = `cam-auto-hud${mood ? ' ' + mood : ''}`;
+}
+
+function stopAutoCaptureLoop() {
+  if (camAutoTimer) {
+    clearInterval(camAutoTimer);
+    camAutoTimer = null;
+  }
+  camPrevFrame = null;
+  camSteadySince = 0;
+  camAutoPhase = 'armed';
+  setAutoRingProgress(0);
+  getEl('camAutoHud')?.classList.add('hidden');
+  getEl('camAutoRingSvg')?.classList.add('hidden');
+}
+
+function startAutoCaptureLoop() {
+  stopAutoCaptureLoop();
+  if (!camAutoMode || !getEl('cameraModal')?.classList.contains('open')) return;
+  getEl('camAutoHud')?.classList.remove('hidden');
+  getEl('camAutoRingSvg')?.classList.remove('hidden');
+  setAutoHud('Giữ yên máy để tự chụp');
+
+  const STEADY_MAD = 4.2;
+  const HOLD_MS = 1200;
+  const MOVE_RESET_MAD = 9.0;
+  const COOLDOWN_MAX_MS = 3200;
+
+  camAutoTimer = setInterval(() => {
+    const video = getEl('cameraVideo');
+    if (!camAutoMode || !video || !video.videoWidth || !video.videoHeight || video.paused) return;
+
+    camMotionCtx.drawImage(video, 0, 0, camMotionW, camMotionH);
+    const data = camMotionCtx.getImageData(0, 0, camMotionW, camMotionH).data;
+    const len = camMotionW * camMotionH;
+    const gray = new Uint8Array(len);
+    let sum = 0;
+    for (let i = 0; i < len; i++) {
+      const o = i * 4;
+      const g = (data[o] * 77 + data[o + 1] * 150 + data[o + 2] * 29) >> 8;
+      gray[i] = g;
+      sum += g;
+    }
+    const mean = sum / len;
+    let sqSum = 0;
+    for (let i = 0; i < len; i++) {
+      const d = gray[i] - mean;
+      sqSum += d * d;
+    }
+    const stdDev = Math.sqrt(sqSum / len);
+
+    let mad = 99;
+    if (camPrevFrame && camPrevFrame.length === len) {
+      let diff = 0;
+      for (let i = 0; i < len; i++) diff += Math.abs(gray[i] - camPrevFrame[i]);
+      mad = diff / len;
+    }
+    camPrevFrame = gray;
+
+    const now = performance.now();
+    if (camAutoPhase === 'wait_move') {
+      if (mad >= MOVE_RESET_MAD || now - camWaitMoveSince >= COOLDOWN_MAX_MS) {
+        camAutoPhase = 'armed';
+        camSteadySince = 0;
+        setAutoRingProgress(0);
+        setAutoHud('Giữ yên máy để tự chụp');
+      }
+      return;
+    }
+
+    if (mean <= 16 || stdDev <= 8) {
+      camSteadySince = 0;
+      camAutoPhase = 'armed';
+      setAutoRingProgress(0);
+      setAutoHud('Hướng camera vào tài liệu', 'warn');
+      return;
+    }
+
+    if (mad <= STEADY_MAD) {
+      if (!camSteadySince) camSteadySince = now;
+      camAutoPhase = 'holding';
+      const progress = clamp((now - camSteadySince) / HOLD_MS, 0, 1);
+      setAutoRingProgress(progress);
+      setAutoHud(`Đang giữ yên... ${Math.round(progress * 100)}%`, 'holding');
+      if (progress >= 1) {
+        camSteadySince = 0;
+        camAutoPhase = 'wait_move';
+        camWaitMoveSince = now;
+        setAutoRingProgress(0);
+        setAutoHud('Đã chụp! Chuyển sang trang tiếp theo', 'captured');
+        try { navigator.vibrate?.(45); } catch (_) {}
+        captureCameraFrame();
+      }
+    } else {
+      camSteadySince = 0;
+      camAutoPhase = 'armed';
+      setAutoRingProgress(0);
+      setAutoHud('Giữ yên máy để tự chụp');
+    }
+  }, 160);
+}
+
 async function startCameraStream() {
   stopCameraStream();
   const errBox = getEl('cameraError');
@@ -5599,6 +6204,7 @@ async function startCameraStream() {
       const caps = track.getCapabilities();
       if (caps && caps.torch) torchBtn.classList.remove('hidden');
     }
+    if (camAutoMode) startAutoCaptureLoop();
   } catch (err) {
     getEl('cameraErrorMsg').textContent = err.name === 'NotAllowedError'
       ? 'Bạn đã từ chối quyền sử dụng camera'
@@ -5608,6 +6214,7 @@ async function startCameraStream() {
 }
 
 function stopCameraStream() {
+  stopAutoCaptureLoop();
   if (camStream) {
     camStream.getTracks().forEach(t => {
       try { t.stop(); } catch (_) {}
@@ -5679,6 +6286,14 @@ function captureCameraFrame() {
   const flash = getEl('cameraFlash');
   flash.classList.add('active');
   setTimeout(() => flash.classList.remove('active'), 110);
+
+  // Prevent immediate double-capture if user taps manual shutter while auto-capture is on
+  if (camAutoMode) {
+    camAutoPhase = 'wait_move';
+    camWaitMoveSince = performance.now();
+    camSteadySince = 0;
+    setAutoRingProgress(0);
+  }
 
   if (camTarget === 'id-front' || camTarget === 'id-back') {
     const side = camTarget === 'id-front' ? 'front' : 'back';
@@ -6192,21 +6807,45 @@ function canvasToBlob(canvas, mime, quality) {
   return new Promise((resolve) => canvas.toBlob(resolve, mime, quality));
 }
 
-async function exportPdfDocument() {
-  if (state.pages.length === 0) {
-    showToast('Chưa có trang nào để xuất PDF', 'warn');
+function updateNupSummary() {
+  const perSheet = Number(getEl('expPagesPerSheet')?.value) || 1;
+  const optBox = getEl('expNupOptions');
+  const summary = getEl('expNupSummary');
+  if (!optBox || !summary) return;
+  if (perSheet <= 1) {
+    optBox.classList.add('hidden');
     return;
   }
+  optBox.classList.remove('hidden');
+  let paper = getEl('expPaperSize').value;
+  if (paper === 'fit') {
+    paper = 'a4';
+  }
+  const paperLabel = paper === 'letter' ? 'Letter' : paper.toUpperCase();
+  const total = state.pages.length;
+  const sheets = Math.ceil(total / perSheet);
+  const orient = getEl('expOrientation').value;
+  const gridText = perSheet === 4
+    ? 'lưới 2×2'
+    : (orient === 'landscape' ? 'trái - phải' : 'trên - dưới');
+  summary.textContent = `${total} ảnh → ${sheets} mặt ${paperLabel} (${gridText})`;
+}
+
+async function buildPdfBlobAndName() {
+  if (state.pages.length === 0) {
+    throw new Error('Chưa có trang nào để xuất PDF');
+  }
   if (!window.jspdf || !window.jspdf.jsPDF) {
-    showToast('Thư viện jsPDF chưa sẵn sàng', 'error');
-    return;
+    throw new Error('Thư viện jsPDF chưa sẵn sàng');
   }
 
   const { jsPDF } = window.jspdf;
-  const paper = getEl('expPaperSize').value; // a4 | a5 | letter | fit
-  const orientPref = getEl('expOrientation').value; // auto | portrait | landscape
+  const paper = getEl('expPaperSize').value;
+  const orientPref = getEl('expOrientation').value;
   const marginMm = Number(getEl('expMargin').value) || 0;
   const qualityPref = getEl('expQuality').value;
+  const perSheet = Number(getEl('expPagesPerSheet')?.value) || 1;
+  const drawBorder = !!getEl('expGridBorder')?.checked;
 
   const qMap = {
     high: { maxDim: 2200, jpeg: 0.92 },
@@ -6221,55 +6860,123 @@ async function exportPdfDocument() {
     letter: [215.9, 279.4]
   };
 
-  showLoading('Đang tạo tệp PDF...', `0 / ${state.pages.length} trang`, 0);
-  try {
-    let pdf = null;
-    for (let i = 0; i < state.pages.length; i++) {
-      showLoading('Đang tạo tệp PDF...', `Đang xuất trang ${i + 1} / ${state.pages.length}`, Math.round(((i + 0.3) / state.pages.length) * 100));
-      const c = await renderFinalPageCanvas(state.pages[i], cfg.maxDim);
-      const imgData = c.toDataURL('image/jpeg', cfg.jpeg);
-      const imgRatio = c.width / Math.max(1, c.height);
+  let pdf = null;
 
-      let pageOrient = orientPref;
-      if (pageOrient === 'auto') pageOrient = c.width > c.height ? 'landscape' : 'portrait';
+  if (perSheet === 2 || perSheet === 4) {
+    const base = paperSizes[paper] || paperSizes.a4;
+    const pageOrient = orientPref === 'landscape' ? 'landscape' : 'portrait';
+    const pw = pageOrient === 'landscape' ? Math.max(base[0], base[1]) : Math.min(base[0], base[1]);
+    const ph = pageOrient === 'landscape' ? Math.min(base[0], base[1]) : Math.max(base[0], base[1]);
+    const cols = perSheet === 4 ? 2 : (pw > ph ? 2 : 1);
+    const rows = perSheet === 4 ? 2 : (pw > ph ? 1 : 2);
+    const outerM = marginMm > 0 ? marginMm : 6;
+    const gap = 5;
+    const cellW = (pw - outerM * 2 - gap * (cols - 1)) / cols;
+    const cellH = (ph - outerM * 2 - gap * (rows - 1)) / rows;
+    const cellMaxDim = perSheet === 4 ? Math.min(cfg.maxDim, 1400) : Math.min(cfg.maxDim, 1800);
 
-      let pw, ph;
-      if (paper === 'fit') {
-        const longMm = 297;
-        if (c.width >= c.height) {
-          pw = longMm;
-          ph = longMm / imgRatio;
-        } else {
-          ph = longMm;
-          pw = longMm * imgRatio;
-        }
-        pageOrient = pw >= ph ? 'landscape' : 'portrait';
-      } else {
-        const base = paperSizes[paper] || paperSizes.a4;
-        pw = pageOrient === 'landscape' ? Math.max(base[0], base[1]) : Math.min(base[0], base[1]);
-        ph = pageOrient === 'landscape' ? Math.min(base[0], base[1]) : Math.max(base[0], base[1]);
-      }
-
+    for (let s = 0; s < state.pages.length; s += perSheet) {
       if (!pdf) {
         pdf = new jsPDF({ orientation: pageOrient, unit: 'mm', format: [pw, ph], compress: true });
       } else {
         pdf.addPage([pw, ph], pageOrient);
       }
 
-      const maxW = Math.max(10, pw - marginMm * 2);
-      const maxH = Math.max(10, ph - marginMm * 2);
-      let drawW = maxW;
-      let drawH = drawW / imgRatio;
-      if (drawH > maxH) {
-        drawH = maxH;
-        drawW = drawH * imgRatio;
+      for (let k = 0; k < perSheet; k++) {
+        const idx = s + k;
+        if (idx >= state.pages.length) break;
+        showLoading(
+          `Đang ghép PDF (${perSheet} ảnh/mặt)...`,
+          `Đang xử lý ảnh ${idx + 1} / ${state.pages.length}`,
+          Math.round(((idx + 0.3) / state.pages.length) * 100)
+        );
+        const c = await renderFinalPageCanvas(state.pages[idx], cellMaxDim);
+        const imgData = c.toDataURL('image/jpeg', cfg.jpeg);
+        const imgRatio = c.width / Math.max(1, c.height);
+
+        const col = k % cols;
+        const row = Math.floor(k / cols);
+        const cellX = outerM + col * (cellW + gap);
+        const cellY = outerM + row * (cellH + gap);
+
+        let drawW = cellW;
+        let drawH = drawW / imgRatio;
+        if (drawH > cellH) {
+          drawH = cellH;
+          drawW = drawH * imgRatio;
+        }
+        const x = cellX + (cellW - drawW) / 2;
+        const y = cellY + (cellH - drawH) / 2;
+
+        pdf.addImage(imgData, 'JPEG', x, y, drawW, drawH, undefined, 'FAST');
+        if (drawBorder) {
+          pdf.setDrawColor(195, 200, 210);
+          pdf.setLineWidth(0.25);
+          pdf.rect(x, y, drawW, drawH);
+        }
       }
-      const x = (pw - drawW) / 2;
-      const y = (ph - drawH) / 2;
-      pdf.addImage(imgData, 'JPEG', x, y, drawW, drawH, undefined, 'FAST');
+    }
+    const suffix = perSheet > 1 ? `_${perSheet}up` : '';
+    const filename = `${getExportBaseName()}${suffix}.pdf`;
+    return { pdf, blob: pdf.output('blob'), filename };
+  }
+
+  for (let i = 0; i < state.pages.length; i++) {
+    showLoading('Đang tạo tệp PDF...', `Đang xuất trang ${i + 1} / ${state.pages.length}`, Math.round(((i + 0.3) / state.pages.length) * 100));
+    const c = await renderFinalPageCanvas(state.pages[i], cfg.maxDim);
+    const imgData = c.toDataURL('image/jpeg', cfg.jpeg);
+    const imgRatio = c.width / Math.max(1, c.height);
+
+    let pageOrient = orientPref;
+    if (pageOrient === 'auto') pageOrient = c.width > c.height ? 'landscape' : 'portrait';
+
+    let pw, ph;
+    if (paper === 'fit') {
+      const longMm = 297;
+      if (c.width >= c.height) {
+        pw = longMm;
+        ph = longMm / imgRatio;
+      } else {
+        ph = longMm;
+        pw = longMm * imgRatio;
+      }
+      pageOrient = pw >= ph ? 'landscape' : 'portrait';
+    } else {
+      const base = paperSizes[paper] || paperSizes.a4;
+      pw = pageOrient === 'landscape' ? Math.max(base[0], base[1]) : Math.min(base[0], base[1]);
+      ph = pageOrient === 'landscape' ? Math.min(base[0], base[1]) : Math.max(base[0], base[1]);
     }
 
-    const filename = `${getExportBaseName()}.pdf`;
+    if (!pdf) {
+      pdf = new jsPDF({ orientation: pageOrient, unit: 'mm', format: [pw, ph], compress: true });
+    } else {
+      pdf.addPage([pw, ph], pageOrient);
+    }
+
+    const maxW = Math.max(10, pw - marginMm * 2);
+    const maxH = Math.max(10, ph - marginMm * 2);
+    let drawW = maxW;
+    let drawH = drawW / imgRatio;
+    if (drawH > maxH) {
+      drawH = maxH;
+      drawW = drawH * imgRatio;
+    }
+    const x = (pw - drawW) / 2;
+    const y = (ph - drawH) / 2;
+    pdf.addImage(imgData, 'JPEG', x, y, drawW, drawH, undefined, 'FAST');
+  }
+  const filename = `${getExportBaseName()}.pdf`;
+  return { pdf, blob: pdf.output('blob'), filename };
+}
+
+async function exportPdfDocument() {
+  if (state.pages.length === 0) {
+    showToast('Chưa có trang nào để xuất PDF', 'warn');
+    return;
+  }
+  showLoading('Đang tạo tệp PDF...', `0 / ${state.pages.length} trang`, 0);
+  try {
+    const { pdf, filename } = await buildPdfBlobAndName();
     pdf.save(filename);
     getEl('exportModal').classList.remove('open');
     showToast(`Đã tải xuống ${filename}`, 'ok');
@@ -6278,6 +6985,59 @@ async function exportPdfDocument() {
     showToast(`Lỗi xuất PDF: ${err.message}`, 'error');
   } finally {
     hideLoading();
+  }
+}
+
+async function sharePdfDocument() {
+  if (state.pages.length === 0) {
+    showToast('Chưa có trang nào để chia sẻ', 'warn');
+    return;
+  }
+  showLoading('Đang chuẩn bị chia sẻ PDF...', `0 / ${state.pages.length} trang`, 0);
+  try {
+    const { blob, filename } = await buildPdfBlobAndName();
+    const file = new File([blob], filename, { type: 'application/pdf' });
+    hideLoading();
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ title: filename, files: [file] });
+      getEl('exportModal').classList.remove('open');
+    } else {
+      downloadBlob(blob, filename);
+      showToast('Thiết bị chưa hỗ trợ chia sẻ tệp trực tiếp, đã tải xuống', 'info');
+    }
+  } catch (err) {
+    hideLoading();
+    if (err?.name !== 'AbortError') showToast(`Lỗi chia sẻ PDF: ${err.message}`, 'error');
+  }
+}
+
+async function shareCurrentPageImage() {
+  const page = getActivePage();
+  if (!page) {
+    showToast('Chưa có trang nào để chia sẻ', 'warn');
+    return;
+  }
+  const fmt = getEl('expImgFormat').value;
+  const isPng = fmt === 'png';
+  const mime = isPng ? 'image/png' : 'image/jpeg';
+  showLoading('Đang chuẩn bị ảnh chia sẻ...', '', null);
+  try {
+    const c = await renderFinalPageCanvas(page, 2200);
+    const blob = await canvasToBlob(c, mime, 0.93);
+    const idx = state.pages.findIndex(p => p.id === page.id) + 1;
+    const filename = `${getExportBaseName()}_Trang_${idx}.${isPng ? 'png' : 'jpg'}`;
+    const file = new File([blob], filename, { type: mime });
+    hideLoading();
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ title: filename, files: [file] });
+      getEl('exportModal').classList.remove('open');
+    } else {
+      downloadBlob(blob, filename);
+      showToast('Thiết bị chưa hỗ trợ chia sẻ ảnh trực tiếp, đã tải xuống', 'info');
+    }
+  } catch (err) {
+    hideLoading();
+    if (err?.name !== 'AbortError') showToast(`Lỗi chia sẻ ảnh: ${err.message}`, 'error');
   }
 }
 
@@ -6416,6 +7176,22 @@ function bindEvents() {
     closeCameraModal(false);
     triggerUpload();
   });
+  getEl('btnCamNativeFallback').addEventListener('click', () => {
+    closeCameraModal(false);
+    getEl('nativeCamInput').click();
+  });
+  getEl('nativeCamInput').addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (camTarget === 'id-front' || camTarget === 'id-back') {
+        const side = camTarget === 'id-front' ? 'front' : 'back';
+        await loadIdCardImage(side, await readFileAsDataUrl(file));
+      } else {
+        await handleImportFiles([file]);
+      }
+    }
+    e.target.value = '';
+  });
   getEl('btnCamSwitch').addEventListener('click', () => {
     camFacing = camFacing === 'environment' ? 'user' : 'environment';
     startCameraStream();
@@ -6424,6 +7200,16 @@ function bindEvents() {
     camGridOn = !camGridOn;
     e.currentTarget.classList.toggle('active', camGridOn);
     getEl('cameraGridSvg').classList.toggle('hidden', !camGridOn);
+  });
+  getEl('btnCamAuto').addEventListener('click', (e) => {
+    camAutoMode = !camAutoMode;
+    e.currentTarget.classList.toggle('active', camAutoMode);
+    if (camAutoMode) {
+      startAutoCaptureLoop();
+      showToast('Đã bật tự động chụp khi giữ yên máy', 'info', 2200);
+    } else {
+      stopAutoCaptureLoop();
+    }
   });
   getEl('btnCamBatch').addEventListener('click', (e) => {
     camBatchMode = !camBatchMode;
@@ -6484,8 +7270,19 @@ function bindEvents() {
   // Export Modal
   getEl('btnOpenExport').addEventListener('click', () => {
     getEl('expFileName').value = state.docTitle || 'Tai_lieu_scan';
+    updateNupSummary();
     getEl('exportModal').classList.add('open');
   });
+  getEl('expPagesPerSheet').addEventListener('change', () => {
+    const perSheet = Number(getEl('expPagesPerSheet').value) || 1;
+    if (perSheet > 1 && getEl('expPaperSize').value === 'fit') {
+      getEl('expPaperSize').value = 'a4';
+      showToast('Đã chuyển sang khổ A4 để ghép nhiều ảnh/mặt', 'info', 2400);
+    }
+    updateNupSummary();
+  });
+  getEl('expPaperSize').addEventListener('change', updateNupSummary);
+  getEl('expOrientation').addEventListener('change', updateNupSummary);
   document.querySelectorAll('#exportTabSeg .seg-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('#exportTabSeg .seg-btn').forEach(b => b.classList.remove('active'));
@@ -6496,8 +7293,40 @@ function bindEvents() {
     });
   });
   getEl('btnDoExportPdf').addEventListener('click', exportPdfDocument);
+  getEl('btnSharePdf').addEventListener('click', sharePdfDocument);
+  getEl('btnShareImg').addEventListener('click', shareCurrentPageImage);
   getEl('btnExportCurrentImg').addEventListener('click', exportCurrentPageImage);
   getEl('btnExportAllZip').addEventListener('click', exportAllPagesZip);
+
+  // Mobile quick crop pill buttons
+  getEl('btnMobAutoDetect').addEventListener('click', () => getEl('btnAutoDetect').click());
+  getEl('btnMobApplyCrop').addEventListener('click', () => getEl('btnApplyCrop').click());
+
+  // Swipe-down to close mobile bottom drawers
+  document.querySelectorAll('.drawer-handle-bar').forEach(bar => {
+    let startY = null;
+    bar.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) startY = e.touches[0].clientY;
+    }, { passive: true });
+    bar.addEventListener('touchmove', (e) => {
+      if (startY !== null && e.touches[0].clientY - startY > 44) {
+        startY = null;
+        closeMobileDrawers();
+      }
+    }, { passive: true });
+    bar.addEventListener('touchend', () => { startY = null; });
+  });
+
+  // Show native Web Share buttons only when browser supports file sharing
+  try {
+    if (typeof navigator.share === 'function' && typeof navigator.canShare === 'function') {
+      const dummy = new File([''], 't.pdf', { type: 'application/pdf' });
+      if (navigator.canShare({ files: [dummy] })) {
+        getEl('btnSharePdf').classList.remove('hidden');
+        getEl('btnShareImg').classList.remove('hidden');
+      }
+    }
+  } catch (_) {}
 
   // Print
   getEl('btnPrint').addEventListener('click', printDocument);
@@ -7052,16 +7881,117 @@ function bindEvents() {
   });
 }
 
+/* ==================== PWA INSTALL & SERVICE WORKER ==================== */
+let deferredInstallPrompt = null;
+
+function isStandaloneMode() {
+  return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+         window.navigator.standalone === true;
+}
+
+function isIosSafari() {
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isWebkit = /WebKit/.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS/.test(ua);
+  return isIOS && isWebkit;
+}
+
+function showInstallUI() {
+  if (isStandaloneMode()) return;
+  getEl('btnInstallApp')?.classList.remove('hidden');
+  let dismissed = false;
+  try { dismissed = localStorage.getItem('scanpro_install_dismissed') === '1'; } catch (_) {}
+  if (!dismissed && window.innerWidth <= 960) {
+    getEl('pwaInstallBanner')?.classList.remove('hidden');
+  }
+}
+
+function hideInstallUI() {
+  getEl('btnInstallApp')?.classList.add('hidden');
+  getEl('pwaInstallBanner')?.classList.add('hidden');
+}
+
+async function triggerInstallPrompt() {
+  if (deferredInstallPrompt) {
+    deferredInstallPrompt.prompt();
+    try {
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice && choice.outcome === 'accepted') {
+        hideInstallUI();
+        showToast('Đang cài đặt ScanPro...', 'ok');
+      }
+    } catch (_) {}
+    deferredInstallPrompt = null;
+    return;
+  }
+  if (isIosSafari()) {
+    getEl('iosInstallModal')?.classList.add('open');
+  }
+}
+
+function initPWA() {
+  const btnInstall = getEl('btnInstallApp');
+  const btnBanner = getEl('btnBannerInstall');
+  const btnDismiss = getEl('btnBannerDismiss');
+  btnInstall?.addEventListener('click', triggerInstallPrompt);
+  btnBanner?.addEventListener('click', triggerInstallPrompt);
+  btnDismiss?.addEventListener('click', () => {
+    getEl('pwaInstallBanner')?.classList.add('hidden');
+    try { localStorage.setItem('scanpro_install_dismissed', '1'); } catch (_) {}
+  });
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    showInstallUI();
+  });
+
+  window.addEventListener('appinstalled', () => {
+    deferredInstallPrompt = null;
+    hideInstallUI();
+    showToast('Đã cài đặt ScanPro thành công!', 'ok');
+  });
+
+  if (isIosSafari() && !isStandaloneMode()) {
+    showInstallUI();
+  }
+
+  // Register Service Worker only on https or localhost (avoid errors on file://)
+  const host = location.hostname;
+  const isLocal = host === 'localhost' || host === '127.0.0.1' || host === '[::1]';
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || isLocal)) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' })
+        .catch((err) => console.warn('SW đăng ký không thành công:', err));
+    }, { once: true });
+  }
+}
+
+function handleLaunchShortcut() {
+  try {
+    const params = new URLSearchParams(location.search);
+    const action = params.get('action');
+    if (action === 'camera') {
+      openCameraModal('pages');
+    } else if (action === 'idcard') {
+      getEl('idCardModal')?.classList.add('open');
+    }
+  } catch (_) {}
+}
+
 /* ==================== BOOT / INIT ==================== */
 async function boot() {
   bindEvents();
+  initPWA();
   resizeMainCanvas();
   await loadSession();
   getEl('docTitleInput').value = state.docTitle;
   renderSignatureLibrary();
   renderPageList();
   syncInspectorToPage();
+  updateMobileCropFab();
   scheduleRender();
+  handleLaunchShortcut();
   // Click OpenCV pill to retry if in fallback mode
   getEl('cvStatusPill').addEventListener('click', () => {
     if (state.cvFailed && !state.cvReady) {
