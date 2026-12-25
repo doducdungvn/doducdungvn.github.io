@@ -228,32 +228,58 @@
       }
     }
     
+    /* Embedded iframe mode & mobile compact header/footer polish */
+    body.in-iframe .epub-back-btn {
+      display: none !important;
+    }
+    html, body {
+      height: 100vh;
+      height: 100dvh;
+    }
+    @media (max-width: 639px) {
+      header.epub-header {
+        height: 50px !important;
+        padding-left: 0.5rem !important;
+        padding-right: 0.5rem !important;
+        gap: 0.35rem !important;
+      }
+      footer.epub-footer {
+        height: auto !important;
+        min-height: 76px !important;
+        padding: 0.5rem 0.75rem calc(0.5rem + env(safe-area-inset-bottom)) !important;
+      }
+      footer.epub-footer button {
+        min-width: 40px;
+        min-height: 40px;
+      }
+    }
   
   </style>
 </head>
 <body class="bg-[#0f0f0f] text-neutral-300 font-sans h-screen flex flex-col overflow-hidden select-none">
+  <script>try { if (window.self !== window.top) document.body.classList.add('in-iframe'); } catch (e) { document.body.classList.add('in-iframe'); }</script>
   
 
   <!-- Top Navigation Header -->
-  <header class="h-16 border-b border-neutral-800 bg-[#0c0c0c] px-4 md:px-6 flex items-center justify-between z-10 shrink-0">
-    <div class="flex items-center gap-3">
+  <header class="epub-header h-16 border-b border-neutral-800 bg-[#0c0c0c] px-4 md:px-6 flex items-center justify-between gap-1.5 z-10 shrink-0">
+    <div class="flex items-center gap-1.5 sm:gap-3 min-w-0">
       <!-- Back button to return to main page/utilities -->
       <button onclick="goBackFromUtility()" class="epub-back-btn px-3 py-1.5 bg-neutral-800 text-white rounded-lg hover:bg-neutral-700 font-bold text-xs flex items-center gap-1 shrink-0 z-30" style="border:1px solid #444; cursor:pointer;">
         &#11013; Quay l&#7841;i
       </button>
 
       <!-- Mobile left menu button -->
-      <button onclick="toggleEpubMobileSidebar('left')" class="md:hidden p-1.5 rounded-lg hover:bg-neutral-800 text-neutral-400 shrink-0">
+      <button onclick="toggleEpubMobileSidebar('left')" class="md:hidden p-1.5 rounded-lg hover:bg-neutral-800 text-neutral-300 shrink-0" title="Thư viện & Mục lục">
         <i data-lucide="menu" class="w-5 h-5"></i>
       </button>
       
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="hidden sm:flex items-center gap-2 shrink-0">
         <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-lg shadow-emerald-950/20 shrink-0">
           <i data-lucide="headphones" class="w-5 h-5 text-white"></i>
         </div>
-        <div class="hidden sm:block">
+        <div>
           <h1 class="text-base font-bold tracking-tight">EPUB VoiceReader<span class="text-emerald-500 text-xs">™</span></h1>
-          <p class="text-[10px] text-neutral-500 font-medium uppercase tracking-wider">S&#225;ch N&#243;i &#270;a &#270;&#7883;nh D&#7841;ng</p>
+          <p class="text-[10px] text-neutral-500 font-medium uppercase tracking-wider">Sách Nói Đa Định Dạng</p>
         </div>
       </div>
     </div>
@@ -263,27 +289,27 @@
       <span id="headerBookTitle" class="truncate">Chưa có sách</span>
     </div>
 
-    <div class="flex items-center gap-2 md:gap-4">
+    <div class="flex items-center gap-1 sm:gap-2 md:gap-4 shrink-0">
       <!-- Mode Selection Segment Control -->
       <div class="flex bg-neutral-900 rounded-lg p-0.5 border border-neutral-800" id="modeSelector">
-        <button id="btnModeText" onclick="setReadingMode('text')" class="px-2.5 py-1 rounded text-xs font-bold transition-all hover:text-white text-neutral-400 flex items-center gap-1">
+        <button id="btnModeText" onclick="setReadingMode('text')" class="px-2 sm:px-2.5 py-1 rounded text-xs font-bold transition-all hover:text-white text-neutral-400 flex items-center gap-1" title="Đọc thường">
           <i data-lucide="book-open" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Đọc thường</span>
         </button>
-        <button id="btnModeVoice" onclick="setReadingMode('voice')" class="px-2.5 py-1 rounded text-xs font-bold transition-all bg-emerald-600 text-white shadow flex items-center gap-1">
+        <button id="btnModeVoice" onclick="setReadingMode('voice')" class="px-2 sm:px-2.5 py-1 rounded text-xs font-bold transition-all bg-emerald-600 text-white shadow flex items-center gap-1" title="Đọc to">
           <i data-lucide="headphones" class="w-3.5 h-3.5"></i>
           <span class="hidden sm:inline">Đọc to</span>
         </button>
       </div>
 
       <div class="flex bg-neutral-900 rounded-lg p-0.5 border border-neutral-800">
-        <button onclick="setReaderTheme('light')" class="px-2 md:px-2.5 py-1 rounded text-xs font-bold transition-all hover:text-white text-neutral-400">Sáng</button>
-        <button onclick="setReaderTheme('sepia')" class="px-2 md:px-2.5 py-1 rounded text-xs font-bold transition-all hover:text-white text-neutral-400">Sepia</button>
-        <button onclick="setReaderTheme('dark')" class="px-2 md:px-2.5 py-1 rounded text-xs font-bold transition-all bg-neutral-800 text-white shadow">Tối</button>
+        <button onclick="setReaderTheme('light')" class="px-1.5 sm:px-2 md:px-2.5 py-1 rounded text-[11px] sm:text-xs font-bold transition-all hover:text-white text-neutral-400">Sáng</button>
+        <button onclick="setReaderTheme('sepia')" class="px-1.5 sm:px-2 md:px-2.5 py-1 rounded text-[11px] sm:text-xs font-bold transition-all hover:text-white text-neutral-400">Sepia</button>
+        <button onclick="setReaderTheme('dark')" class="px-1.5 sm:px-2 md:px-2.5 py-1 rounded text-[11px] sm:text-xs font-bold transition-all bg-neutral-800 text-white shadow">Tối</button>
       </div>
       
       <!-- Mobile right settings button -->
-      <button onclick="toggleEpubMobileSidebar('right')" class="md:hidden p-1.5 rounded-lg hover:bg-neutral-800 text-neutral-400">
+      <button onclick="toggleEpubMobileSidebar('right')" class="md:hidden p-1.5 rounded-lg hover:bg-neutral-800 text-neutral-300 shrink-0" title="Cài đặt giọng đọc">
         <i data-lucide="settings" class="w-5 h-5"></i>
       </button>
     </div>
@@ -533,10 +559,10 @@
   </main>
 
   <!-- BOTTOM PLAYER CONTROL BAR -->
-  <footer class="h-20 border-t border-neutral-800 bg-[#181818] px-4 md:px-6 flex items-center justify-between z-10 shrink-0 select-none">
+  <footer class="epub-footer h-20 border-t border-neutral-800 bg-[#181818] px-3 sm:px-4 md:px-6 flex items-center justify-between gap-2 z-10 shrink-0 select-none">
     
-    <!-- Left: Track info details -->
-    <div class="flex items-center gap-2.5 w-1/3 md:w-1/4 min-w-0">
+    <!-- Left: Track info details (hidden on narrow mobile so playback buttons get full width) -->
+    <div class="hidden sm:flex items-center gap-2.5 w-1/3 md:w-1/4 min-w-0">
       <div class="truncate">
         <p id="playerBookTitle" class="text-[11px] font-bold text-white truncate max-w-[150px] md:max-w-[200px]">Chưa tải sách</p>
         <p id="playerChapterTitle" class="text-[9px] text-neutral-400 mt-0.5 truncate max-w-[150px] md:max-w-[200px]">Chưa chọn chương</p>
@@ -545,17 +571,17 @@
 
     <!-- Center: Playback control buttons -->
     <div class="flex flex-col items-center gap-1.5 flex-1 md:w-2/4 min-w-0">
-      <div class="flex items-center gap-4 sm:gap-6">
-        <button onclick="prevParagraph()" class="text-neutral-400 hover:text-white transition-colors p-1" title="Đoạn trước">
+      <div class="flex items-center justify-center gap-4 sm:gap-6">
+        <button onclick="prevParagraph()" class="text-neutral-300 hover:text-white transition-colors p-1.5 flex items-center justify-center" title="Đoạn trước">
           <i data-lucide="skip-back" class="w-5 h-5"></i>
         </button>
-        <button onclick="togglePlayback()" id="btnPlay" class="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow shadow-white/10" title="Phát / Tạm dừng">
-          <i id="playIcon" data-lucide="play" class="w-5 h-5 fill-current"></i>
+        <button onclick="togglePlayback()" id="btnPlay" class="w-11 h-11 sm:w-10 sm:h-10 rounded-full bg-emerald-500 sm:bg-white text-slate-950 sm:text-black flex items-center justify-center hover:scale-105 active:scale-95 transition-all shadow-md" title="Phát / Tạm dừng">
+          <i id="playIcon" data-lucide="play" class="w-5 h-5 fill-current ml-0.5"></i>
         </button>
-        <button onclick="stopPlayback()" class="text-neutral-400 hover:text-white transition-colors p-1" title="Dừng phát">
+        <button onclick="stopPlayback()" class="text-neutral-300 hover:text-white transition-colors p-1.5 flex items-center justify-center" title="Dừng phát">
           <i data-lucide="square" class="w-5 h-5"></i>
         </button>
-        <button onclick="nextParagraph()" class="text-neutral-400 hover:text-white transition-colors p-1" title="Đoạn tiếp theo">
+        <button onclick="nextParagraph()" class="text-neutral-300 hover:text-white transition-colors p-1.5 flex items-center justify-center" title="Đoạn tiếp theo">
           <i data-lucide="skip-forward" class="w-5 h-5"></i>
         </button>
       </div>

@@ -168,6 +168,7 @@
       -webkit-font-smoothing: antialiased;
       text-rendering: optimizeLegibility;
       overscroll-behavior-y: contain;
+      -webkit-tap-highlight-color: transparent;
     }
 
     /* Mobile Standalone / Safe-Area Insets */
@@ -180,17 +181,77 @@
       touch-action: manipulation;
     }
     .hub-main-scroll {
-      padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+      padding-bottom: calc(5.5rem + env(safe-area-inset-bottom));
+    }
+    .hub-main-scroll.has-mini-player {
+      padding-bottom: calc(9.5rem + env(safe-area-inset-bottom));
     }
     @media (min-width: 768px) {
-      .hub-main-scroll {
+      .hub-main-scroll,
+      .hub-main-scroll.has-mini-player {
         padding-bottom: 1.5rem;
       }
     }
+
+    /* Mobile Mini Player Dock above Bottom Nav */
+    #mobileMiniPlayer {
+      bottom: calc(57px + env(safe-area-inset-bottom));
+    }
+
+    /* Responsive EPUB VoiceReader frame (never clipped behind mobile bottom nav!) */
+    .hub-epub-frame {
+      height: calc(100dvh - 56px - 52px - 66px - env(safe-area-inset-bottom));
+      min-height: 360px;
+    }
+    body.has-mini-player-active .hub-epub-frame {
+      height: calc(100dvh - 56px - 52px - 128px - env(safe-area-inset-bottom));
+    }
+    @media (min-width: 768px) {
+      .hub-epub-frame,
+      body.has-mini-player-active .hub-epub-frame {
+        height: calc(100vh - 148px);
+        min-height: 540px;
+      }
+    }
+
+    /* Responsive Chat frame using 100dvh */
+    .hub-chat-frame {
+      height: calc(100dvh - 205px - env(safe-area-inset-bottom));
+      min-height: 380px;
+    }
+    @media (min-width: 768px) {
+      .hub-chat-frame {
+        height: calc(100vh - 235px);
+        min-height: 480px;
+      }
+    }
+
     @media (max-width: 639px) {
       #farm3dCanvasContainer {
-        height: 400px !important;
+        height: 380px !important;
       }
+      /* Prevent iOS auto-zoom on focused inputs */
+      .hub-input {
+        font-size: 16px !important;
+      }
+    }
+
+    /* Make Farm toolbar horizontally scrollable single-row on mobile */
+    .farm-toolbar-scroll {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .farm-toolbar-scroll::-webkit-scrollbar { display: none; }
+    .farm-toolbar-scroll > button { flex-shrink: 0; white-space: nowrap; }
+    @media (min-width: 640px) {
+      .farm-toolbar-scroll { flex-wrap: wrap; overflow-x: visible; }
+    }
+
+    /* Always show chat reply button on touch devices */
+    @media (hover: none) {
+      .chat-reply-btn { opacity: 0.75 !important; }
     }
 
     .tabular-nums {
@@ -663,12 +724,6 @@
         <span id="liveDate" class="hub-muted">--/--/----</span>
       </div>
 
-      <!-- PWA Install Button (hidden automatically in standalone mode) -->
-      <button type="button" onclick="openPwaInstallModal()" id="btnPwaInstallHeader" class="hub-btn-primary px-2.5 sm:px-3 py-1.5 rounded-xl text-xs flex items-center gap-1.5 whitespace-nowrap shadow-sm" title="Cài đặt ZENG HUB PRO lên điện thoại / máy tính">
-        <i class="fa-solid fa-download text-[11px]"></i>
-        <span>Cài App</span>
-      </button>
-
       <!-- Theme Switcher (Dark / OLED / Light) -->
       <button type="button" onclick="toggleAppTheme()" id="themeToggleBtn" title="Đổi giao diện (Dark / OLED / Light)" class="hub-btn w-9 h-9 rounded-xl flex items-center justify-center">
         <i id="themeToggleIcon" class="fa-solid fa-moon text-sm"></i>
@@ -761,22 +816,7 @@
     <!-- ======================================================= -->
     <!-- MAIN CONTENT VIEWPORT -->
     <!-- ======================================================= -->
-    <main class="hub-main-scroll flex-1 p-3 sm:p-5 overflow-y-auto min-w-0">
-
-      <!-- Mobile PWA Install Banner (auto-shown on Chrome mobile / beforeinstallprompt) -->
-      <div id="pwaMobileBanner" class="hidden mb-3 rounded-2xl p-3 flex items-center justify-between gap-2.5 border" style="background: var(--accent-soft); border-color: var(--accent-border);">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <img src="./icon-192.png" alt="ZENG HUB" class="w-10 h-10 rounded-xl shadow flex-shrink-0">
-          <div class="min-w-0">
-            <div class="text-xs font-extrabold hub-text truncate">Cài ZENG HUB PRO lên màn hình chính</div>
-            <div id="pwaBannerSubtitle" class="text-[11px] hub-text-secondary truncate">Mở toàn màn hình mượt như ứng dụng gốc</div>
-          </div>
-        </div>
-        <div class="flex items-center gap-1.5 flex-shrink-0">
-          <button type="button" onclick="handlePwaBannerAction()" class="hub-btn-primary px-3 py-1.5 rounded-xl text-[11px] whitespace-nowrap">Cài ngay</button>
-          <button type="button" onclick="dismissPwaBanner()" class="hub-btn-ghost p-1.5 rounded-lg" aria-label="Đóng banner cài đặt"><i class="fa-solid fa-xmark text-xs"></i></button>
-        </div>
-      </div>
+    <main id="hubMainViewport" class="hub-main-scroll flex-1 p-2 sm:p-5 overflow-y-auto min-w-0">
 
       <!-- ===================================================== -->
       <!-- TAB 1: ZENG MUSIC & VIDEO PRO -->
@@ -935,21 +975,22 @@
               <h3 id="playerTrackTitle" class="text-base sm:text-lg font-extrabold hub-text truncate">Chưa chọn bài hát</h3>
               <p id="playerTrackArtist" class="text-xs hub-muted mt-0.5 truncate">Chọn bài từ danh sách hoặc thả tệp MP3/MP4 vào đây</p>
 
-              <!-- YouTube Mode Switcher Controls -->
+              <!-- Audio Engine Mode Toggle (Background HTML5 Stream vs YouTube Video) -->
               <div id="ytModeControls" class="hidden flex items-center justify-center flex-wrap gap-1.5 mt-3">
-                <button type="button" onclick="switchYtPlayerMode('audio')" id="btnModeAudio" class="hub-btn text-[11px] font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5">
-                  <i class="fa-solid fa-compact-disc text-amber-500"></i> Đĩa Than (Audio)
+                <button type="button" onclick="setMusicPlaybackPreference('background')" id="btnModeAudio" class="hub-btn text-[11px] font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5" title="Phát âm thanh trực tiếp để không tắt khi khóa màn hình và tự chuyển bài">
+                  <i class="fa-solid fa-headphones text-emerald-500"></i> Nghe Nền (Tắt MH)
                 </button>
-                <button type="button" onclick="switchYtPlayerMode('yt')" id="btnModeVideo" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 border" style="background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent-border);">
-                  <i class="fa-solid fa-tv"></i> Xem Video
+                <button type="button" onclick="setMusicPlaybackPreference('video')" id="btnModeVideo" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 border" style="background: var(--accent-soft); color: var(--accent-ink); border-color: var(--accent-border);">
+                  <i class="fa-solid fa-tv"></i> Video YouTube
                 </button>
-                <button type="button" onclick="toggleBlackScreenMode()" class="hub-btn text-[11px] font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5" title="Tắt màn hình tiết kiệm pin OLED">
+                <button type="button" onclick="toggleBlackScreenMode()" class="hub-btn text-[11px] font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5" title="Chế độ tắt màn hình OLED (giữ kết nối Wake Lock)">
                   <i class="fa-solid fa-moon text-indigo-400"></i> Tắt Màn Hình
                 </button>
                 <a id="ytExternalLink" href="#" target="_blank" rel="noopener" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 border text-rose-500 hover:opacity-90 transition" style="background: var(--rose-soft); border-color: rgba(244, 63, 94, 0.3);">
                   <i class="fab fa-youtube"></i> Mở YouTube
                 </a>
               </div>
+              <div id="audioEngineBadge" class="hidden mt-2 inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold hub-elevated hub-muted"></div>
             </div>
 
             <!-- Time Progress Bar -->
@@ -1080,7 +1121,7 @@
         </div>
 
         <!-- Main Chat Frame -->
-        <div id="chatFrameWindow" class="hub-card rounded-3xl flex flex-col h-[calc(100vh-235px)] min-h-[480px] overflow-hidden relative">
+        <div id="chatFrameWindow" class="hub-card hub-chat-frame rounded-3xl flex flex-col overflow-hidden relative">
           <!-- Room Toolbar -->
           <div class="hub-elevated border-b hub-border p-2.5 px-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
             <div class="flex items-center gap-2 flex-wrap">
@@ -1154,30 +1195,30 @@
       <!-- ===================================================== -->
       <!-- TAB 3: ĐỌC SÁCH VOICE TTS (EPUB & PDF) -->
       <!-- ===================================================== -->
-      <section id="tab-epub" class="tab-content hidden space-y-3">
-        <div class="hub-card rounded-2xl px-4 py-3 flex flex-wrap justify-between items-center gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <i class="fa-solid fa-book-open text-amber-500 text-base flex-shrink-0"></i>
+      <section id="tab-epub" class="tab-content hidden space-y-2">
+        <div class="hub-card rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <i class="fa-solid fa-book-open text-amber-500 text-sm flex-shrink-0"></i>
             <div class="min-w-0">
-              <h2 class="font-bold text-sm sm:text-base hub-text truncate">EPUB VoiceReader — Đọc Sách Giọng Nói Đa Định Dạng</h2>
+              <h2 class="font-bold text-xs sm:text-sm hub-text truncate">EPUB VoiceReader</h2>
               <p class="text-[11px] hub-muted hidden sm:block">Hỗ trợ đọc EPUB, PDF, TXT với giọng đọc tiếng Việt tự nhiên</p>
             </div>
           </div>
-          <div class="flex items-center gap-2 flex-shrink-0">
-            <a href="./epub-reader.html?v=20260929_tts" target="_blank" rel="noopener" class="hub-btn text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1.5 whitespace-nowrap">
-              <i class="fa-solid fa-up-right-from-square"></i> Mở tab mới
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <a href="./epub-reader.html?v=20261225_mob" target="_blank" rel="noopener" class="hub-btn text-[11px] sm:text-xs font-semibold px-2.5 py-1.5 rounded-xl flex items-center gap-1 whitespace-nowrap" title="Mở tab mới">
+              <i class="fa-solid fa-up-right-from-square"></i><span class="hidden sm:inline"> Mở tab mới</span>
             </a>
-            <button type="button" onclick="reloadEpubIframe()" class="hub-btn text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1.5 whitespace-nowrap">
-              <i class="fa-solid fa-rotate"></i> Tải lại
+            <button type="button" onclick="reloadEpubIframe()" class="hub-btn text-[11px] sm:text-xs font-semibold px-2.5 py-1.5 rounded-xl flex items-center gap-1 whitespace-nowrap" title="Tải lại">
+              <i class="fa-solid fa-rotate"></i><span class="hidden sm:inline"> Tải lại</span>
             </button>
-            <button type="button" onclick="toggleEpubFullscreen()" class="text-xs font-bold px-3 py-1.5 rounded-xl border flex items-center gap-1.5 whitespace-nowrap transition" style="background: var(--indigo-soft); color: var(--indigo); border-color: rgba(99,102,241,0.3);">
-              <i class="fa-solid fa-expand"></i> Toàn màn hình
+            <button type="button" onclick="toggleEpubFullscreen()" class="text-[11px] sm:text-xs font-bold px-2.5 py-1.5 rounded-xl border flex items-center gap-1 whitespace-nowrap transition" style="background: var(--indigo-soft); color: var(--indigo); border-color: rgba(99,102,241,0.3);" title="Toàn màn hình">
+              <i class="fa-solid fa-expand"></i><span class="hidden sm:inline"> Toàn màn hình</span>
             </button>
           </div>
         </div>
 
-        <div id="epubContainerWrapper" class="w-full h-[calc(100vh-155px)] min-h-[540px] hub-card rounded-3xl overflow-hidden">
-          <iframe id="epubReaderIframe" src="./epub-reader.html?v=20260929_tts" class="w-full h-full border-none bg-white" title="Trình đọc sách EPUB VoiceReader"></iframe>
+        <div id="epubContainerWrapper" class="hub-epub-frame w-full hub-card rounded-2xl sm:rounded-3xl overflow-hidden">
+          <iframe id="epubReaderIframe" src="./epub-reader.html?v=20261225_mob" class="w-full h-full border-none bg-[#0f0f0f]" title="Trình đọc sách EPUB VoiceReader"></iframe>
         </div>
       </section>
 
@@ -1287,8 +1328,13 @@
           </div>
         </div>
 
-        <!-- Mobile Custom Numeric Keypad (Upgraded with Operators & Proper Backspace) -->
-        <div class="lg:hidden hub-card rounded-3xl p-3 space-y-2">
+        <!-- Mobile Custom Numeric Keypad Toggle & Panel -->
+        <div class="lg:hidden space-y-2">
+          <button type="button" onclick="toggleExcelMobileKeypad()" id="btnToggleMobileKeypad" class="hub-btn w-full py-2.5 px-3 rounded-2xl text-xs font-bold flex items-center justify-center gap-2">
+            <i class="fa-solid fa-calculator text-emerald-500"></i>
+            <span id="toggleMobileKeypadText">Mở bàn phím số nhanh</span>
+          </button>
+          <div id="excelMobileKeypadPanel" class="hidden hub-card rounded-3xl p-3 space-y-2">
           <div class="grid grid-cols-5 gap-1.5">
             <button type="button" onclick="pressMobilePreset(10000)" class="hub-btn py-2 font-bold rounded-xl text-[11px]">+10K</button>
             <button type="button" onclick="pressMobilePreset(50000)" class="hub-btn py-2 font-bold rounded-xl text-[11px]">+50K</button>
@@ -1327,6 +1373,7 @@
             <button type="button" onclick="splitExcelGroup()" class="py-2.5 bg-emerald-500 text-slate-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1">
               <i class="fa-solid fa-scissors"></i> Chia nhóm
             </button>
+          </div>
           </div>
         </div>
       </section>
@@ -1634,11 +1681,11 @@
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5 mt-3 pt-3 border-t border-slate-800/60">
-            <button type="button" onclick="openSeedShopModal()" class="flex-1 sm:flex-none px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs rounded-xl shadow transition flex items-center justify-center gap-2">
+          <div class="farm-toolbar-scroll flex items-center gap-1.5 mt-3 pt-3 border-t border-slate-800/60">
+            <button type="button" onclick="openSeedShopModal()" class="flex-none whitespace-nowrap px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-bold text-xs rounded-xl shadow transition flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-seedling"></i><span>Cửa Hàng Hạt Giống</span>
             </button>
-            <button type="button" onclick="openBarnModal()" class="flex-1 sm:flex-none px-4 py-2 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold text-xs rounded-xl shadow transition flex items-center justify-center gap-2">
+            <button type="button" onclick="openBarnModal()" class="flex-none whitespace-nowrap px-3.5 py-2 bg-gradient-to-r from-amber-600 to-orange-600 hover:from-amber-500 hover:to-orange-500 text-white font-bold text-xs rounded-xl shadow transition flex items-center justify-center gap-1.5">
               <i class="fa-solid fa-basket-shopping"></i><span>Nông Khố &amp; Bán Hàng</span>
             </button>
             <button type="button" onclick="waterAllPlots()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-sky-300 font-bold text-xs rounded-xl border border-sky-500/30 transition flex items-center gap-1.5" title="Tưới nước tất cả các ô chưa tưới (-25% thời gian)">
@@ -1768,6 +1815,33 @@
   </div>
 
   <!-- ======================================================= -->
+  <!-- PERSISTENT MOBILE MINI-PLAYER BAR (Above Bottom Nav) -->
+  <!-- ======================================================= -->
+  <div id="mobileMiniPlayer" class="hidden md:hidden fixed left-2 right-2 z-40 hub-glass border rounded-2xl px-2.5 py-2 shadow-xl overflow-hidden">
+    <div class="flex items-center gap-2.5">
+      <img id="mobMiniThumb" onclick="switchTab('music')" src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=100&q=80" class="w-9 h-9 rounded-xl object-cover flex-shrink-0 cursor-pointer" alt="">
+      <div onclick="switchTab('music')" class="flex-1 min-w-0 cursor-pointer">
+        <div id="mobMiniTitle" class="text-xs font-bold hub-text truncate">Chưa chọn bài</div>
+        <div id="mobMiniArtist" class="text-[10px] hub-muted truncate">Zeng Music</div>
+      </div>
+      <div class="flex items-center gap-0.5 flex-shrink-0">
+        <button type="button" onclick="playPrevMusic()" class="hub-btn-ghost w-9 h-9 rounded-xl flex items-center justify-center" aria-label="Bài trước">
+          <i class="fa-solid fa-backward-step text-xs"></i>
+        </button>
+        <button type="button" onclick="toggleMusicPlay()" class="w-9 h-9 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center font-bold shadow" aria-label="Phát / Tạm dừng">
+          <i id="mobMiniPlayIcon" class="fa-solid fa-play text-xs ml-0.5"></i>
+        </button>
+        <button type="button" onclick="playNextMusic()" class="hub-btn-ghost w-9 h-9 rounded-xl flex items-center justify-center" aria-label="Bài kế">
+          <i class="fa-solid fa-forward-step text-xs"></i>
+        </button>
+      </div>
+    </div>
+    <div class="absolute bottom-0 left-0 right-0 h-[2px]" style="background: var(--ring-track);">
+      <div id="mobMiniProgress" class="bg-emerald-500 h-full w-0 transition-all"></div>
+    </div>
+  </div>
+
+  <!-- ======================================================= -->
   <!-- MOBILE BOTTOM NAVIGATION -->
   <!-- ======================================================= -->
   <nav class="hub-mobile-nav md:hidden fixed bottom-0 left-0 right-0 hub-glass border-t z-40 px-1 pt-1.5 flex justify-around items-center text-[10px] font-semibold" aria-label="Điều hướng di động">
@@ -1792,48 +1866,6 @@
       <span id="mobFarmReadyBadge" class="hidden absolute top-0 right-1 min-w-[14px] h-[14px] px-1 rounded-full bg-amber-500 text-slate-950 text-[9px] font-black flex items-center justify-center">0</span>
     </button>
   </nav>
-
-  <!-- ======================================================= -->
-  <!-- MODAL: PWA INSTALL GUIDE (CHROME MOBILE / iOS / DESKTOP) -->
-  <!-- ======================================================= -->
-  <div id="pwaInstallModal" class="fixed inset-0 hub-modal-backdrop z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-200" onclick="if(event.target===this) closePwaInstallModal()">
-    <div class="hub-modal-panel rounded-3xl w-full max-w-md p-5 space-y-4">
-      <div class="flex justify-between items-start gap-3 border-b hub-border pb-3">
-        <div class="flex items-center gap-3">
-          <img src="./icon-192.png" alt="ZENG HUB PRO" class="w-12 h-12 rounded-2xl shadow-md flex-shrink-0">
-          <div>
-            <h3 class="font-extrabold text-sm sm:text-base hub-text leading-tight">Cài Đặt ZENG HUB PRO</h3>
-            <p class="text-[11px] hub-muted mt-0.5">Ứng dụng Web PWA · Chạy toàn màn hình</p>
-          </div>
-        </div>
-        <button type="button" onclick="closePwaInstallModal()" class="hub-btn-ghost p-1.5 rounded-lg" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-
-      <!-- Dynamic Live Status Checks -->
-      <div id="pwaStatusGrid" class="grid grid-cols-3 gap-2 text-[10px] font-semibold text-center"></div>
-
-      <!-- Native 1-Tap Install Button (when beforeinstallprompt is available) -->
-      <div id="pwaNativeInstallBox" class="hidden space-y-2">
-        <button type="button" onclick="triggerPwaInstall()" class="hub-btn-primary w-full py-3 rounded-2xl text-sm flex items-center justify-center gap-2 shadow-lg">
-          <i class="fa-solid fa-mobile-screen-button"></i>
-          <span>Cài Đặt Ngay Vào Thiết Bị</span>
-        </button>
-      </div>
-
-      <!-- Adaptive Instructions (Android Chrome / LAN HTTP / iOS Safari) -->
-      <div id="pwaInstructionsBox" class="hub-elevated rounded-2xl p-3.5 space-y-2.5 text-xs"></div>
-
-      <!-- Protocol Hint for LAN IP on Mobile -->
-      <div id="pwaHttpLanNotice" class="hidden rounded-2xl p-3 text-[11px] leading-relaxed border" style="background: var(--amber-soft); border-color: rgba(245,158,11,0.35);">
-        <div class="font-bold hub-text flex items-center gap-1.5 mb-0.5"><i class="fa-solid fa-shield-halved text-amber-500"></i> Lưu ý khi mở qua IP mạng LAN (HTTP):</div>
-        <p class="hub-text-secondary">Chrome Android vẫn cho tạo lối tắt qua <strong>Menu ⋮ → Thêm vào màn hình chính</strong>, nhưng để cài như ứng dụng gốc (có splash screen &amp; offline đầy đủ), hãy truy cập bằng <strong>HTTPS</strong> (hoặc <code class="font-mono">localhost</code>).</p>
-      </div>
-
-      <div class="flex justify-end pt-1 border-t hub-border">
-        <button type="button" onclick="closePwaInstallModal()" class="hub-btn px-4 py-2 rounded-xl text-xs font-semibold">Đóng</button>
-      </div>
-    </div>
-  </div>
 
   <!-- ======================================================= -->
   <!-- MODAL: QUICK COMMAND PALETTE (Ctrl+K) -->
@@ -2138,12 +2170,25 @@
       <span class="flex items-center gap-2"><span class="w-2 h-2 rounded-full bg-emerald-500"></span> OLED Audio Mode</span>
       <span id="oledClock">--:--:--</span>
     </div>
-    <div class="space-y-2.5 max-w-md px-4">
-      <div class="w-14 h-14 rounded-full border border-zinc-800 mx-auto flex items-center justify-center text-zinc-500 text-xl mb-2">
+    <div class="space-y-4 max-w-md px-4" onclick="event.stopPropagation()">
+      <div class="w-16 h-16 rounded-full border border-zinc-800 mx-auto flex items-center justify-center text-zinc-500 text-2xl">
         <i class="fa-solid fa-compact-disc vinyl-spin" id="oledSpinIcon"></i>
       </div>
-      <h3 id="blackScreenTitle" class="text-zinc-200 font-bold text-lg truncate">Đang phát âm thanh…</h3>
-      <p id="blackScreenArtist" class="text-zinc-600 text-xs truncate">Zeng Music</p>
+      <div>
+        <h3 id="blackScreenTitle" class="text-zinc-200 font-bold text-lg truncate">Đang phát âm thanh…</h3>
+        <p id="blackScreenArtist" class="text-zinc-500 text-xs truncate mt-0.5">Zeng Music</p>
+      </div>
+      <div class="flex items-center justify-center gap-6 pt-2">
+        <button type="button" onclick="playPrevMusic()" class="w-12 h-12 rounded-full border border-zinc-800 text-zinc-300 flex items-center justify-center active:scale-95" aria-label="Bài trước">
+          <i class="fa-solid fa-backward-step"></i>
+        </button>
+        <button type="button" onclick="toggleMusicPlay()" class="w-16 h-16 rounded-full bg-emerald-600/90 text-white flex items-center justify-center text-xl active:scale-95" aria-label="Phát / Tạm dừng">
+          <i id="oledPlayIcon" class="fa-solid fa-pause"></i>
+        </button>
+        <button type="button" onclick="playNextMusic()" class="w-12 h-12 rounded-full border border-zinc-800 text-zinc-300 flex items-center justify-center active:scale-95" aria-label="Bài kế">
+          <i class="fa-solid fa-forward-step"></i>
+        </button>
+      </div>
     </div>
     <div class="text-zinc-700 text-xs space-y-1">
       <p class="font-medium">Chạm màn hình hoặc nhấn <kbd class="px-1.5 py-0.5 rounded border border-zinc-800 font-mono">Esc</kbd> để bật lại</p>
@@ -2271,10 +2316,13 @@
       if (pillIcon) pillIcon.className = `${TAB_META[tabId].icon} text-[10px]`;
 
       const miniPlayer = document.getElementById('sidebar-mini-player');
-      if (miniPlayer) {
-        if (tabId !== 'music' && currentMusicIdx !== -1) miniPlayer.classList.remove('hidden');
-        else miniPlayer.classList.add('hidden');
-      }
+      const mobMini = document.getElementById('mobileMiniPlayer');
+      const mainVp = document.getElementById('hubMainViewport');
+      const showMini = (tabId !== 'music' && currentMusicIdx !== -1);
+      if (miniPlayer) miniPlayer.classList.toggle('hidden', !showMini);
+      if (mobMini) mobMini.classList.toggle('hidden', !showMini);
+      if (mainVp) mainVp.classList.toggle('has-mini-player', showMini);
+      document.body.classList.toggle('has-mini-player-active', showMini);
 
       if (tabId === 'tools') generateQRCode();
       if (tabId === 'chat') {
@@ -2312,7 +2360,7 @@
 
     function closeAllModalsAndOverlays() {
       [
-        'commandPaletteModal', 'shortcutsModal', 'pwaInstallModal', 'createRoomModal', 'imageLightboxModal',
+        'commandPaletteModal', 'shortcutsModal', 'createRoomModal', 'imageLightboxModal',
         'excelMergeModal', 'receiptModal', 'seedShopModal', 'farmBarnModal',
         'farmLuckyWheelModal', 'farmAutoModal', 'farmBackupModal'
       ].forEach(id => {
@@ -2344,7 +2392,6 @@
         { label: 'Đổi giao diện (Dark / OLED / Light)', hint: currentTheme.toUpperCase(), icon: 'fa-solid fa-circle-half-stroke', action: () => toggleAppTheme() },
         { label: 'Mở tạo mã VietQR NAPAS 247', hint: 'Tiện ích', icon: 'fa-solid fa-qrcode', action: () => { switchTab('tools'); setQrType('vietqr'); } },
         { label: 'Thu hoạch tất cả nông sản chín', hint: 'Nông trại', icon: 'fa-solid fa-hand-holding-dollar', action: () => { switchTab('farm'); harvestAllReadyPlots(); } },
-        { label: 'Cài đặt ứng dụng lên điện thoại (PWA)', hint: 'App', icon: 'fa-solid fa-mobile-screen-button', action: () => openPwaInstallModal() },
         { label: 'Xem danh sách phím tắt', hint: '?', icon: 'fa-solid fa-keyboard', action: () => openShortcutsModal() }
       ];
       if (location.protocol === 'file:') {
@@ -2474,156 +2521,6 @@
     });
 
     // ====================================================
-    // 0B. PWA CONTROLLER (Chrome Mobile / iOS / Scoped SW)
-    // ====================================================
-    const PwaController = {
-      deferredPrompt: null,
-      swReady: false,
-      isStandalone() {
-        return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-      },
-      isMobile() {
-        return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-      },
-      isIos() {
-        return /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
-      },
-      isSecureOrigin() {
-        return location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
-      },
-      init() {
-        const headerBtn = document.getElementById('btnPwaInstallHeader');
-        if (this.isStandalone()) {
-          if (headerBtn) headerBtn.classList.add('hidden');
-        }
-
-        // Register self-contained folder Service Worker (scope: './' -> /zenghub/)
-        if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
-          navigator.serviceWorker.register('./sw.js', { scope: './' })
-            .then((reg) => {
-              this.swReady = !!(reg.active || reg.installing || reg.waiting);
-              if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' });
-              this.renderStatus();
-            })
-            .catch((err) => {
-              console.warn('Service Worker đăng ký lỗi:', err);
-              this.renderStatus();
-            });
-        }
-
-        window.addEventListener('beforeinstallprompt', (e) => {
-          e.preventDefault();
-          this.deferredPrompt = e;
-          this.updateBanner();
-          this.renderStatus();
-        });
-
-        window.addEventListener('appinstalled', () => {
-          this.deferredPrompt = null;
-          if (headerBtn) headerBtn.classList.add('hidden');
-          const banner = document.getElementById('pwaMobileBanner');
-          if (banner) banner.classList.add('hidden');
-          showToast('Đã cài đặt ZENG HUB PRO thành công!', 'success', 4500);
-        });
-
-        this.updateBanner();
-        this.renderStatus();
-      },
-      updateBanner() {
-        const banner = document.getElementById('pwaMobileBanner');
-        const sub = document.getElementById('pwaBannerSubtitle');
-        if (!banner || this.isStandalone()) return;
-        const dismissed = sessionStorage.getItem('pwa_banner_dismissed') === '1';
-        if (dismissed) { banner.classList.add('hidden'); return; }
-        if (this.deferredPrompt || this.isMobile()) {
-          banner.classList.remove('hidden');
-          if (sub) {
-            sub.textContent = this.deferredPrompt
-              ? 'Sẵn sàng cài đặt 1 chạm — có lối tắt & chạy offline'
-              : 'Mở toàn màn hình trên điện thoại như ứng dụng gốc';
-          }
-        }
-      },
-      renderStatus() {
-        const grid = document.getElementById('pwaStatusGrid');
-        const nativeBox = document.getElementById('pwaNativeInstallBox');
-        const instrBox = document.getElementById('pwaInstructionsBox');
-        const lanNotice = document.getElementById('pwaHttpLanNotice');
-
-        if (nativeBox) nativeBox.classList.toggle('hidden', !this.deferredPrompt);
-        if (lanNotice) lanNotice.classList.toggle('hidden', this.isSecureOrigin() || this.isStandalone());
-
-        if (grid) {
-          const pill = (ok, label, val) => `
-            <div class="hub-elevated rounded-xl py-2 px-1.5 border ${ok ? 'border-emerald-500/40' : 'border-amber-500/35'}">
-              <div class="hub-muted">${label}</div>
-              <div class="font-bold mt-0.5 ${ok ? 'text-emerald-500' : 'text-amber-500'}">${val}</div>
-            </div>`;
-          grid.innerHTML =
-            pill(this.swReady, 'Service Worker', this.swReady ? 'Sẵn sàng' : (this.isSecureOrigin() ? 'Đang tải…' : 'Cần HTTPS')) +
-            pill(this.isSecureOrigin(), 'Kết nối', this.isSecureOrigin() ? (location.protocol === 'https:' ? 'HTTPS' : 'Localhost') : 'HTTP LAN') +
-            pill(this.isStandalone(), 'Chế độ', this.isStandalone() ? 'Đã cài App' : 'Trình duyệt');
-        }
-
-        if (instrBox) {
-          if (this.isStandalone()) {
-            instrBox.innerHTML = '<div class="text-emerald-500 font-bold text-center py-1"><i class="fa-solid fa-circle-check mr-1"></i> Bạn đang chạy ZENG HUB PRO ở chế độ ứng dụng cài đặt!</div>';
-          } else if (this.isIos()) {
-            instrBox.innerHTML = `
-              <div class="font-bold hub-text"><i class="fa-brands fa-apple mr-1.5"></i> Hướng dẫn trên iPhone / iPad (Safari)</div>
-              <ol class="list-decimal list-inside space-y-1.5 hub-text-secondary">
-                <li>Chạm nút <strong>Chia sẻ (Share)</strong> <i class="fa-solid fa-arrow-up-from-bracket text-sky-400"></i> ở thanh dưới trình duyệt.</li>
-                <li>Chọn <strong>Thêm vào MH chính (Add to Home Screen)</strong> → bấm <strong>Thêm</strong>.</li>
-              </ol>`;
-          } else {
-            instrBox.innerHTML = `
-              <div class="font-bold hub-text"><i class="fa-brands fa-chrome text-emerald-500 mr-1.5"></i> Hướng dẫn trên Chrome Mobile (Android)</div>
-              <ol class="list-decimal list-inside space-y-1.5 hub-text-secondary">
-                <li>Mở bằng <strong>Google Chrome</strong> trên điện thoại.</li>
-                <li>Chạm nút <strong>Menu ⋮</strong> ở góc trên bên phải.</li>
-                <li>Chọn <strong>Cài đặt ứng dụng</strong> hoặc <strong>Thêm vào màn hình chính</strong> → bấm <strong>Cài đặt</strong>.</li>
-              </ol>`;
-          }
-        }
-      }
-    };
-    window.PwaController = PwaController;
-
-    function openPwaInstallModal() {
-      PwaController.renderStatus();
-      const m = document.getElementById('pwaInstallModal');
-      if (m) m.classList.remove('opacity-0', 'pointer-events-none');
-    }
-    function closePwaInstallModal() {
-      const m = document.getElementById('pwaInstallModal');
-      if (m) m.classList.add('opacity-0', 'pointer-events-none');
-    }
-    function dismissPwaBanner() {
-      sessionStorage.setItem('pwa_banner_dismissed', '1');
-      const b = document.getElementById('pwaMobileBanner');
-      if (b) b.classList.add('hidden');
-    }
-    function handlePwaBannerAction() {
-      if (PwaController.deferredPrompt) triggerPwaInstall();
-      else openPwaInstallModal();
-    }
-    async function triggerPwaInstall() {
-      if (!PwaController.deferredPrompt) { openPwaInstallModal(); return; }
-      try {
-        PwaController.deferredPrompt.prompt();
-        const choice = await PwaController.deferredPrompt.userChoice;
-        if (choice && choice.outcome === 'accepted') {
-          showToast('Đang cài đặt ZENG HUB PRO…', 'success');
-        }
-        PwaController.deferredPrompt = null;
-        PwaController.renderStatus();
-        closePwaInstallModal();
-      } catch {
-        openPwaInstallModal();
-      }
-    }
-
-    // ====================================================
     // 1. ZENG MUSIC & VIDEO PRO (5-Band EQ, Multi-Provider Search, DnD)
     // ====================================================
     const audioElement = new Audio();
@@ -2678,24 +2575,98 @@
     let playlistFilterQuery = '';
     let currentPlaybackRate = 1;
 
-    // YouTube API State
+    // Mobile Background Audio Preference (default ON for phones/tablets)
+    const isMobileTouchDevice = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1 && window.innerWidth < 1024);
+    let musicPrefMode = localStorage.getItem('app_music_mode') || (isMobileTouchDevice() ? 'background' : 'video');
+    let mobileAudioUnlocked = false;
+    const SILENT_WAV_DATA_URI = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+    let ytEndedGuardForIdx = -1;
+    let prefetchTriggeredForIdx = -1;
+    let playRequestSeq = 0;
+    let currentWakeLock = null;
+    const audioStreamCache = new Map(); // videoId -> { url, ts }
+
+    audioElement.preload = 'auto';
+    audioElement.setAttribute('playsinline', '');
+    audioElement.setAttribute('webkit-playsinline', '');
+
+    function unlockMobileAudio() {
+      if (mobileAudioUnlocked) return;
+      try {
+        if (audioElement.paused && !audioElement.currentSrc) {
+          audioElement.src = SILENT_WAV_DATA_URI;
+          const p = audioElement.play();
+          if (p && typeof p.then === 'function') {
+            p.then(() => { mobileAudioUnlocked = true; audioElement.pause(); }).catch(() => {});
+          }
+        }
+      } catch {}
+    }
+
+    function updateAudioEngineBadge(text, isBgOk = false) {
+      const el = document.getElementById('audioEngineBadge');
+      if (!el) return;
+      if (!text) { el.classList.add('hidden'); return; }
+      el.classList.remove('hidden');
+      el.innerHTML = isBgOk
+        ? `<i class="fa-solid fa-headphones text-emerald-500"></i><span>${escapeHtml(text)}</span>`
+        : `<i class="fa-solid fa-tv text-amber-500"></i><span>${escapeHtml(text)}</span>`;
+      el.style.color = isBgOk ? 'var(--accent-ink)' : 'var(--text-muted)';
+    }
+
+    function updateMusicModeButtonsUI() {
+      const btnAudio = document.getElementById('btnModeAudio');
+      const btnYt = document.getElementById('btnModeVideo');
+      if (!btnAudio || !btnYt) return;
+      const isBg = musicPrefMode === 'background';
+      if (isBg) {
+        btnAudio.style.cssText = 'background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--accent-border);';
+        btnYt.style.cssText = ''; btnYt.className = 'hub-btn text-[11px] font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5';
+      } else {
+        btnYt.style.cssText = 'background: var(--accent-soft); color: var(--accent-ink); border: 1px solid var(--accent-border);';
+        btnAudio.style.cssText = ''; btnAudio.className = 'hub-btn text-[11px] font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5';
+      }
+    }
+
+    function setMusicPlaybackPreference(mode) {
+      musicPrefMode = mode === 'background' ? 'background' : 'video';
+      localStorage.setItem('app_music_mode', musicPrefMode);
+      updateMusicModeButtonsUI();
+      if (currentMusicIdx !== -1 && musicTracks[currentMusicIdx] && musicTracks[currentMusicIdx].type === 'youtube') {
+        playMusicTrack(currentMusicIdx);
+      }
+      showToast(musicPrefMode === 'background'
+        ? 'Chế độ Nghe Nền: ưu tiên phát audio tắt màn hình & tự chuyển bài'
+        : 'Chế độ Video YouTube: phát video trực tiếp (1 trình phát liên tục)', 'info');
+    }
+
+    // Single Persistent YouTube Player Singleton (keeps gesture unlock across track changes!)
     let ytPlayer = null;
     let ytReady = false;
     let ytTimer = null;
+    let pendingYtLoad = null;
     let consecutiveYtErrors = 0;
 
     function buildYtPlayerVars() {
-      const vars = { playsinline: 1, controls: 1, disablekb: 0, autoplay: 1, rel: 0 };
+      const vars = { playsinline: 1, controls: 1, disablekb: 0, autoplay: 1, rel: 0, modestbranding: 1 };
       if (location.protocol === 'http:' || location.protocol === 'https:') {
         vars.origin = location.origin;
       }
       return vars;
     }
 
-    window.onYouTubeIframeAPIReady = function() {
-      if (activePlayerType === 'youtube') return;
-      const el = document.getElementById('ytPlayerDiv');
-      if (!el) return;
+    function ensureYtPlayerCreated() {
+      if (ytPlayer) return true;
+      if (!window.YT || !window.YT.Player) return false;
+      const container = document.getElementById('ytPlayerContainer');
+      if (!container) return false;
+      if (!document.getElementById('ytPlayerDiv')) {
+        const div = document.createElement('div');
+        div.id = 'ytPlayerDiv';
+        div.className = 'w-full h-full';
+        container.innerHTML = '';
+        container.appendChild(div);
+      }
       try {
         ytPlayer = new YT.Player('ytPlayerDiv', {
           height: '100%',
@@ -2708,18 +2679,32 @@
               if (mBar && ytPlayer.setVolume) {
                 try { ytPlayer.setVolume(parseFloat(mBar.value)); } catch {}
               }
+              if (pendingYtLoad) {
+                const job = pendingYtLoad;
+                pendingYtLoad = null;
+                try { ytPlayer.loadVideoById({ videoId: job.videoId, startSeconds: 0 }); } catch {}
+                try { ytPlayer.playVideo(); } catch {}
+              }
             },
             onStateChange: window.onYtStateChange,
             onError: window.onYtError
           }
         });
-      } catch {}
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    window.onYouTubeIframeAPIReady = function() {
+      ensureYtPlayerCreated();
     };
 
     window.onYtStateChange = function(event) {
       if (activePlayerType !== 'youtube') return;
       if (event.data === YT.PlayerState.PLAYING) {
         consecutiveYtErrors = 0;
+        ytEndedGuardForIdx = -1;
         updateMusicPlayStateUI(true);
         const mBar = document.getElementById('musicVolumeBar');
         const volVal = mBar ? parseFloat(mBar.value) : 80;
@@ -2731,7 +2716,10 @@
         stopYtTimer();
       } else if (event.data === YT.PlayerState.ENDED) {
         stopYtTimer();
-        handleMusicEnded();
+        if (ytEndedGuardForIdx !== currentMusicIdx) {
+          ytEndedGuardForIdx = currentMusicIdx;
+          handleMusicEnded();
+        }
       }
     };
 
@@ -2746,7 +2734,7 @@
       consecutiveYtErrors++;
       if (consecutiveYtErrors >= 3) {
         updateMusicPlayStateUI(false);
-        showToast('Đã dừng tự động chuyển bài sau 3 lỗi liên tiếp từ YouTube. Kiểm tra mạng hoặc mở trực tiếp trên YouTube.', 'error', 5500);
+        showToast('Đã dừng tự động chuyển bài sau 3 lỗi liên tiếp từ YouTube.', 'error', 5500);
         return;
       }
       showToast(`Bài hát YouTube lỗi (${code}), đang chuyển bài kế…`, 'warning');
@@ -2763,6 +2751,12 @@
             if (dur && dur > 0) {
               window.ytLastDuration = dur;
               updateMusicTimeProgress(cur, dur);
+              // Safety auto-next if mobile browser swallows ENDED event
+              if (dur > 3 && cur >= dur - 0.65 && ytEndedGuardForIdx !== currentMusicIdx) {
+                ytEndedGuardForIdx = currentMusicIdx;
+                stopYtTimer();
+                handleMusicEnded();
+              }
             }
           } catch {}
         }
@@ -3081,6 +3075,39 @@
           author: 'YouTube',
           thumb: `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`
         };
+      },
+      // Extract direct audio-only stream URL for true mobile screen-off background playback
+      async fetchAudioStreamUrl(videoId) {
+        const cached = audioStreamCache.get(videoId);
+        if (cached && (Date.now() - cached.ts) < 20 * 60 * 1000) return cached.url;
+
+        const hosts = [...this.invidiousSeeds, ...this.discovered];
+        const attempts = [
+          ...this.pipedSeeds.map(h => async () => {
+            const data = await this.fetchWithTimeout(`${h}/streams/${encodeURIComponent(videoId)}`, 3800);
+            const list = (data && data.audioStreams) || [];
+            const mp4 = list.filter(s => s.url && /mp4|m4a/i.test(s.mimeType || '')).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+            const best = mp4 || list.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+            if (best && best.url) return best.url;
+            throw new Error('No piped audio');
+          }),
+          ...hosts.slice(0, 5).map(h => async () => {
+            const data = await this.fetchWithTimeout(`${h}/api/v1/videos/${encodeURIComponent(videoId)}?fields=adaptiveFormats`, 3800);
+            const list = ((data && data.adaptiveFormats) || []).filter(f => f && f.url && /^audio\//i.test(f.type || ''));
+            const mp4 = list.filter(f => /mp4|m4a/i.test(f.type || '')).sort((a, b) => (parseInt(b.bitrate, 10) || 0) - (parseInt(a.bitrate, 10) || 0))[0];
+            const best = mp4 || list.sort((a, b) => (parseInt(b.bitrate, 10) || 0) - (parseInt(a.bitrate, 10) || 0))[0];
+            if (best && best.url) return best.url;
+            throw new Error('No invidious audio');
+          })
+        ];
+
+        try {
+          const url = await Promise.any(attempts.map(fn => fn()));
+          audioStreamCache.set(videoId, { url, ts: Date.now() });
+          return url;
+        } catch {
+          return null;
+        }
       }
     };
     YTProvider.initDiscovery();
@@ -3463,12 +3490,39 @@
       playlistEl.innerHTML = rows || '<div class="text-center hub-muted py-12 text-xs">Không có bài hát khớp bộ lọc hiện tại.</div>';
     }
 
+    function getNextPlayableIndex() {
+      if (!musicTracks.length) return -1;
+      if (repeatMode === 'one' && currentMusicIdx !== -1) return currentMusicIdx;
+      if (isMusicShuffle && musicTracks.length > 1) {
+        let next = currentMusicIdx;
+        while (next === currentMusicIdx) next = Math.floor(Math.random() * musicTracks.length);
+        return next;
+      }
+      return (currentMusicIdx + 1) >= musicTracks.length ? 0 : (currentMusicIdx + 1);
+    }
+
+    function prefetchNextTrackAudio() {
+      if (musicTracks.length < 2) return;
+      const nextIdx = getNextPlayableIndex();
+      const nextTrack = musicTracks[nextIdx];
+      if (nextTrack && nextTrack.type === 'youtube' && nextTrack.videoId && !audioStreamCache.has(nextTrack.videoId)) {
+        YTProvider.fetchAudioStreamUrl(nextTrack.videoId).catch(() => {});
+      }
+    }
+
     async function playMusicTrack(index) {
       if (index < 0 || index >= musicTracks.length) return;
+      const mySeq = ++playRequestSeq;
       currentMusicIdx = index;
+      ytEndedGuardForIdx = -1;
+      prefetchTriggeredForIdx = -1;
       const track = musicTracks[index];
 
+      // Unlock mobile audio synchronously inside the user gesture BEFORE any await!
+      unlockMobileAudio();
       initWebAudio();
+      if (audioCtx && audioCtx.state === 'suspended') { try { audioCtx.resume(); } catch {} }
+
       audioElement.pause();
       videoElement.pause();
       videoElement.classList.add('hidden');
@@ -3476,54 +3530,83 @@
 
       const mBar = document.getElementById('musicVolumeBar');
       const volVal = mBar ? parseFloat(mBar.value) : 80;
+      const thumbUrl = track.thumb || (track.videoId ? `https://img.youtube.com/vi/${track.videoId}/mqdefault.jpg` : '');
 
-      if (track.type === 'youtube') {
-        activePlayerType = 'youtube';
-        const thumbUrl = track.thumb || `https://img.youtube.com/vi/${track.videoId}/mqdefault.jpg`;
+      // Update labels & mini players immediately
+      document.getElementById('playerTrackTitle').textContent = track.name;
+      document.getElementById('playerTrackArtist').textContent = track.artist || 'Zeng Music';
+      document.getElementById('mini-player-title').textContent = track.name;
+      document.getElementById('mini-player-artist').textContent = track.artist || 'Zeng Music';
+      const mobT = document.getElementById('mobMiniTitle');
+      const mobA = document.getElementById('mobMiniArtist');
+      if (mobT) mobT.textContent = track.name;
+      if (mobA) mobA.textContent = track.artist || 'Zeng Music';
+      const bst = document.getElementById('blackScreenTitle');
+      const bsa = document.getElementById('blackScreenArtist');
+      if (bst) bst.textContent = track.name;
+      if (bsa) bsa.textContent = track.artist || 'Zeng Music';
+      if (thumbUrl) {
         const vc = document.getElementById('vinylCover');
         const mt = document.getElementById('mini-player-thumb');
+        const mmt = document.getElementById('mobMiniThumb');
         if (vc) vc.style.backgroundImage = `url('${thumbUrl}')`;
         if (mt) mt.src = thumbUrl;
+        if (mmt) mmt.src = thumbUrl;
+      }
 
-        const ytContainer = document.getElementById('ytPlayerContainer');
-        ytContainer.classList.remove('hidden');
-        ytContainer.style.cssText = '';
-        ytContainer.className = 'w-full aspect-video rounded-2xl overflow-hidden mb-3 bg-black border hub-border relative shadow-lg';
+      if (activeTabId !== 'music') {
+        const showMini = true;
+        document.getElementById('sidebar-mini-player')?.classList.toggle('hidden', !showMini);
+        document.getElementById('mobileMiniPlayer')?.classList.toggle('hidden', !showMini);
+        document.getElementById('hubMainViewport')?.classList.add('has-mini-player');
+        document.body.classList.add('has-mini-player-active');
+      }
 
-        document.getElementById('vinylContainer').classList.add('hidden');
+      updateMediaSession(track);
+
+      if (track.type === 'youtube') {
         document.getElementById('ytModeControls').classList.remove('hidden');
         document.getElementById('ytExternalLink').href = `https://www.youtube.com/watch?v=${track.videoId}`;
+        updateMusicModeButtonsUI();
 
-        const originParam = (location.protocol === 'http:' || location.protocol === 'https:') ? `&origin=${encodeURIComponent(location.origin)}` : '';
-        ytContainer.innerHTML = `
-          <iframe id="ytIframeEmbed"
-            src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(track.videoId)}?autoplay=1&enablejsapi=1&playsinline=1&rel=0${originParam}"
-            class="w-full h-full border-0 rounded-2xl"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-            allowfullscreen></iframe>`;
+        // Try Direct HTML5 Background Audio Stream first when in 'background' mode
+        if (musicPrefMode === 'background') {
+          updateAudioEngineBadge('Đang kết nối luồng nghe nền…', true);
+          const streamUrl = await YTProvider.fetchAudioStreamUrl(track.videoId);
+          if (mySeq !== playRequestSeq) return; // superseded by newer track selection
+          if (streamUrl) {
+            activePlayerType = 'audio';
+            if (ytPlayer && ytReady) { try { ytPlayer.pauseVideo(); } catch {} }
+            const ytBox = document.getElementById('ytPlayerContainer');
+            if (ytBox) ytBox.classList.add('hidden');
+            document.getElementById('vinylContainer').classList.remove('hidden');
 
-        ytReady = false;
-        if (window.YT && window.YT.Player) {
-          try {
-            ytPlayer = new YT.Player('ytIframeEmbed', {
-              events: {
-                onReady: () => {
-                  ytReady = true;
-                  try { ytPlayer.setVolume(volVal); } catch {}
-                  try { ytPlayer.setPlaybackRate(currentPlaybackRate); } catch {}
-                  try { ytPlayer.playVideo(); } catch {}
-                },
-                onStateChange: window.onYtStateChange,
-                onError: window.onYtError
-              }
+            audioElement.crossOrigin = 'anonymous';
+            audioElement.src = streamUrl;
+            audioElement.volume = volVal / 100;
+            audioElement.playbackRate = currentPlaybackRate;
+            updateAudioEngineBadge('🎧 Nghe nền (Tắt MH OK · Tự chuyển bài)', true);
+            audioElement.play().then(() => {
+              updateMusicPlayStateUI(true);
+            }).catch(() => {
+              // Fallback to persistent YouTube player if direct stream blocked
+              startPersistentYtPlayback(track, volVal);
             });
-          } catch {}
+            renderMusicPlaylist();
+            return;
+          }
+          // Fallback if no proxy returned an audio stream
+          updateAudioEngineBadge('📺 Dự phòng YouTube Video (giữ mở màn hình)', false);
+        } else {
+          updateAudioEngineBadge('📺 YouTube Video (1 trình phát liên tục)', false);
         }
-        startYtTimer();
+
+        if (mySeq !== playRequestSeq) return;
+        startPersistentYtPlayback(track, volVal);
       } else if (track.type === 'video') {
         activePlayerType = 'video';
+        updateAudioEngineBadge('🎬 Tệp Video Offline', false);
         if (ytPlayer && ytReady) { try { ytPlayer.pauseVideo(); } catch {} }
-        sendYtIframeCommand('pauseVideo');
         document.getElementById('ytPlayerContainer').classList.add('hidden');
         document.getElementById('vinylContainer').classList.add('hidden');
         document.getElementById('ytModeControls').classList.add('hidden');
@@ -3534,34 +3617,62 @@
         videoElement.play().catch(() => {});
       } else {
         activePlayerType = 'audio';
+        updateAudioEngineBadge('🎧 Audio Offline (Tắt MH OK)', true);
         if (ytPlayer && ytReady) { try { ytPlayer.pauseVideo(); } catch {} }
-        sendYtIframeCommand('pauseVideo');
         document.getElementById('ytPlayerContainer').classList.add('hidden');
         document.getElementById('vinylContainer').classList.remove('hidden');
         document.getElementById('ytModeControls').classList.add('hidden');
-        if (track.thumb) {
-          document.getElementById('vinylCover').style.backgroundImage = `url('${track.thumb}')`;
-          document.getElementById('mini-player-thumb').src = track.thumb;
-        }
+        audioElement.removeAttribute('crossOrigin');
         audioElement.src = track.url;
         audioElement.volume = volVal / 100;
         audioElement.playbackRate = currentPlaybackRate;
         audioElement.play().catch(() => {});
       }
 
-      document.getElementById('playerTrackTitle').textContent = track.name;
-      document.getElementById('playerTrackArtist').textContent = track.artist || 'Zeng Music';
-      document.getElementById('mini-player-title').textContent = track.name;
-      document.getElementById('mini-player-artist').textContent = track.artist || 'Zeng Music';
-      const bst = document.getElementById('blackScreenTitle');
-      const bsa = document.getElementById('blackScreenArtist');
-      if (bst) bst.textContent = track.name;
-      if (bsa) bsa.textContent = track.artist || 'Zeng Music';
-
       updateMusicPlayStateUI(true);
-      updateMediaSession(track);
       renderMusicPlaylist();
     }
+
+    function startPersistentYtPlayback(track, volVal) {
+      activePlayerType = 'youtube';
+      const ytContainer = document.getElementById('ytPlayerContainer');
+      if (ytContainer) {
+        ytContainer.classList.remove('hidden');
+        ytContainer.style.cssText = '';
+        ytContainer.className = 'w-full aspect-video rounded-2xl overflow-hidden mb-3 bg-black border hub-border relative shadow-lg';
+      }
+      document.getElementById('vinylContainer').classList.add('hidden');
+
+      if (ensureYtPlayerCreated() && ytPlayer && ytReady && typeof ytPlayer.loadVideoById === 'function') {
+        try {
+          ytPlayer.loadVideoById({ videoId: track.videoId, startSeconds: 0 });
+          ytPlayer.setVolume(volVal);
+          ytPlayer.setPlaybackRate(currentPlaybackRate);
+          ytPlayer.playVideo();
+        } catch {}
+      } else {
+        pendingYtLoad = { videoId: track.videoId };
+      }
+      startYtTimer();
+    }
+
+    async function requestOledWakeLock() {
+      if ('wakeLock' in navigator) {
+        try { currentWakeLock = await navigator.wakeLock.request('screen'); } catch {}
+      }
+    }
+    function releaseOledWakeLock() {
+      if (currentWakeLock) {
+        try { currentWakeLock.release(); } catch {}
+        currentWakeLock = null;
+      }
+    }
+    document.addEventListener('visibilitychange', () => {
+      const overlay = document.getElementById('blackScreenOverlay');
+      if (document.visibilityState === 'visible' && overlay && !overlay.classList.contains('hidden')) {
+        requestOledWakeLock();
+      }
+    });
 
     async function toggleBlackScreenMode() {
       const overlay = document.getElementById('blackScreenOverlay');
@@ -3574,10 +3685,12 @@
           document.getElementById('blackScreenTitle').textContent = musicTracks[currentMusicIdx].name;
           document.getElementById('blackScreenArtist').textContent = musicTracks[currentMusicIdx].artist || 'Zeng Music';
         }
+        requestOledWakeLock();
         try { if (document.documentElement.requestFullscreen) await document.documentElement.requestFullscreen(); } catch {}
       } else {
         overlay.classList.add('hidden');
         overlay.classList.remove('flex');
+        releaseOledWakeLock();
         try { if (document.fullscreenElement && document.exitFullscreen) await document.exitFullscreen(); } catch {}
       }
     }
@@ -3585,22 +3698,41 @@
     function updateMediaSession(track) {
       if (!('mediaSession' in navigator)) return;
       try {
-        const thumbUrl = track.thumb || (track.videoId ? `https://img.youtube.com/vi/${track.videoId}/mqdefault.jpg` : '');
+        const thumbUrl = track.thumb || (track.videoId ? `https://img.youtube.com/vi/${track.videoId}/hqdefault.jpg` : '');
         navigator.mediaSession.metadata = new MediaMetadata({
           title: track.name || 'Zeng Music',
           artist: track.artist || 'ZENG HUB PRO',
-          album: 'Zeng Audio Stream',
-          artwork: thumbUrl ? [{ src: thumbUrl, sizes: '320x180', type: 'image/jpeg' }] : []
+          album: 'Zeng Music Pro',
+          artwork: thumbUrl ? [
+            { src: thumbUrl, sizes: '320x180', type: 'image/jpeg' },
+            { src: thumbUrl, sizes: '480x360', type: 'image/jpeg' }
+          ] : []
         });
         navigator.mediaSession.setActionHandler('play', () => { if (!isMusicPlaying) toggleMusicPlay(); });
         navigator.mediaSession.setActionHandler('pause', () => { if (isMusicPlaying) toggleMusicPlay(); });
         navigator.mediaSession.setActionHandler('previoustrack', playPrevMusic);
         navigator.mediaSession.setActionHandler('nexttrack', playNextMusic);
+        navigator.mediaSession.setActionHandler('seekbackward', () => {
+          const cur = activePlayerType === 'audio' ? audioElement.currentTime : (ytPlayer?.getCurrentTime?.() || 0);
+          const dur = activePlayerType === 'audio' ? audioElement.duration : (window.ytLastDuration || 0);
+          if (dur > 0) seekMusic(Math.max(0, ((cur - 10) / dur) * 100));
+        });
+        navigator.mediaSession.setActionHandler('seekforward', () => {
+          const cur = activePlayerType === 'audio' ? audioElement.currentTime : (ytPlayer?.getCurrentTime?.() || 0);
+          const dur = activePlayerType === 'audio' ? audioElement.duration : (window.ytLastDuration || 0);
+          if (dur > 0) seekMusic(Math.min(100, ((cur + 10) / dur) * 100));
+        });
+        navigator.mediaSession.setActionHandler('seekto', (details) => {
+          const dur = activePlayerType === 'audio' ? audioElement.duration : (window.ytLastDuration || 0);
+          if (details && typeof details.seekTime === 'number' && dur > 0) {
+            seekMusic(Math.max(0, Math.min(100, (details.seekTime / dur) * 100)));
+          }
+        });
       } catch {}
     }
 
     function sendYtIframeCommand(func, args = '') {
-      const iframe = document.getElementById('ytIframeEmbed');
+      const iframe = document.querySelector('#ytPlayerContainer iframe');
       if (iframe && iframe.contentWindow) {
         try {
           iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func, args }), '*');
@@ -3620,36 +3752,21 @@
         if (typeof data.info.playerState === 'number') {
           if (data.info.playerState === 1) updateMusicPlayStateUI(true);
           else if (data.info.playerState === 2) updateMusicPlayStateUI(false);
-          else if (data.info.playerState === 0) handleMusicEnded();
+          else if (data.info.playerState === 0 && ytEndedGuardForIdx !== currentMusicIdx) {
+            ytEndedGuardForIdx = currentMusicIdx;
+            handleMusicEnded();
+          }
         }
       } catch {}
     });
 
     function switchYtPlayerMode(mode) {
-      if (currentMusicIdx === -1 || musicTracks[currentMusicIdx].type !== 'youtube') return;
-      const ytBox = document.getElementById('ytPlayerContainer');
-      const vinylBox = document.getElementById('vinylContainer');
-      const btnAudio = document.getElementById('btnModeAudio');
-      const btnYt = document.getElementById('btnModeVideo');
-
-      if (mode === 'audio') {
-        ytBox.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:320px;height:180px;opacity:0;pointer-events:none;';
-        vinylBox.classList.remove('hidden');
-        if (btnAudio) { btnAudio.style.background = 'var(--accent-soft)'; btnAudio.style.color = 'var(--accent-ink)'; btnAudio.style.borderColor = 'var(--accent-border)'; }
-        if (btnYt) { btnYt.style.cssText = ''; btnYt.className = 'hub-btn text-[11px] font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5'; }
-        showToast('Đã chuyển sang chế độ Đĩa Than (âm thanh vẫn phát)', 'info');
-      } else {
-        ytBox.style.cssText = '';
-        ytBox.className = 'w-full aspect-video rounded-2xl overflow-hidden mb-3 bg-black border hub-border relative shadow-lg';
-        vinylBox.classList.add('hidden');
-        if (btnYt) { btnYt.style.background = 'var(--accent-soft)'; btnYt.style.color = 'var(--accent-ink)'; btnYt.style.borderColor = 'var(--accent-border)'; }
-        if (btnAudio) { btnAudio.style.cssText = ''; btnAudio.className = 'hub-btn text-[11px] font-semibold px-2.5 py-1.5 rounded-lg flex items-center gap-1.5'; }
-        showToast('Đã mở giao diện Video YouTube', 'info');
-      }
+      setMusicPlaybackPreference(mode === 'audio' ? 'background' : 'video');
     }
 
     function toggleMusicPlay() {
       if (!musicTracks.length) return;
+      unlockMobileAudio();
       if (currentMusicIdx === -1) { playMusicTrack(0); return; }
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
 
@@ -3676,10 +3793,14 @@
       isMusicPlaying = isPlaying;
       const playIcon = document.getElementById('musicPlayIcon');
       const miniIcon = document.getElementById('mini-play-icon');
+      const mobMiniIcon = document.getElementById('mobMiniPlayIcon');
+      const oledPlayIcon = document.getElementById('oledPlayIcon');
       const vinyl = document.getElementById('vinylDisc');
       const oledIcon = document.getElementById('oledSpinIcon');
       if (playIcon) playIcon.className = isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play ml-0.5';
       if (miniIcon) miniIcon.className = isPlaying ? 'fa-solid fa-pause text-[11px]' : 'fa-solid fa-play text-[11px] ml-0.5';
+      if (mobMiniIcon) mobMiniIcon.className = isPlaying ? 'fa-solid fa-pause text-xs' : 'fa-solid fa-play text-xs ml-0.5';
+      if (oledPlayIcon) oledPlayIcon.className = isPlaying ? 'fa-solid fa-pause' : 'fa-solid fa-play ml-0.5';
       if (vinyl) vinyl.classList.toggle('paused', !isPlaying);
       if (oledIcon) oledIcon.classList.toggle('paused', !isPlaying);
       if ('mediaSession' in navigator) {
@@ -3822,6 +3943,15 @@
     videoElement.addEventListener('ended', handleMusicEnded);
     audioElement.addEventListener('play', () => { if (activePlayerType === 'audio') updateMusicPlayStateUI(true); });
     audioElement.addEventListener('pause', () => { if (activePlayerType === 'audio') updateMusicPlayStateUI(false); });
+    audioElement.addEventListener('error', () => {
+      if (activePlayerType === 'audio' && currentMusicIdx !== -1 && musicTracks[currentMusicIdx] && musicTracks[currentMusicIdx].type === 'youtube') {
+        const track = musicTracks[currentMusicIdx];
+        audioStreamCache.delete(track.videoId);
+        const volVal = parseFloat(document.getElementById('musicVolumeBar')?.value || '80');
+        updateAudioEngineBadge('📺 Chuyển sang YouTube Video dự phòng', false);
+        startPersistentYtPlayback(track, volVal);
+      }
+    });
     videoElement.addEventListener('play', () => { if (activePlayerType === 'video') updateMusicPlayStateUI(true); });
     videoElement.addEventListener('pause', () => { if (activePlayerType === 'video') updateMusicPlayStateUI(false); });
 
@@ -3835,12 +3965,27 @@
       const pct = Math.max(0, Math.min(100, (cur / dur) * 100));
       const sb = document.getElementById('musicSeekBar');
       const mp = document.getElementById('mini-player-progress');
+      const mmp = document.getElementById('mobMiniProgress');
       const ct = document.getElementById('musicCurrentTime');
       const td = document.getElementById('musicTotalDuration');
       if (sb) sb.value = pct;
       if (mp) mp.style.width = `${pct}%`;
+      if (mmp) mmp.style.width = `${pct}%`;
       if (ct) ct.textContent = formatTimeSec(cur);
       if (td) td.textContent = formatTimeSec(dur);
+
+      // Update lock-screen MediaSession progress bar
+      if ('mediaSession' in navigator && typeof navigator.mediaSession.setPositionState === 'function') {
+        try {
+          navigator.mediaSession.setPositionState({ duration: dur, playbackRate: currentPlaybackRate, position: Math.min(dur, Math.max(0, cur)) });
+        } catch {}
+      }
+
+      // Pre-fetch next track audio stream at 70% (or <=20s remaining) for instant locked-screen auto-next
+      if (prefetchTriggeredForIdx !== currentMusicIdx && (pct >= 70 || (dur - cur) <= 20)) {
+        prefetchTriggeredForIdx = currentMusicIdx;
+        prefetchNextTrackAudio();
+      }
     }
 
     function formatTimeSec(sec) {
@@ -4434,7 +4579,10 @@
         </div>
       `;
       const replyBtn = msgEl.querySelector('button[title="Trả lời"]');
-      if (replyBtn) replyBtn.onclick = () => setChatReply(msg.sender || 'Ẩn danh', msg.text || '');
+      if (replyBtn) {
+        replyBtn.classList.add('chat-reply-btn');
+        replyBtn.onclick = () => setChatReply(msg.sender || 'Ẩn danh', msg.text || '');
+      }
 
       feed.appendChild(msgEl);
       feed.scrollTop = feed.scrollHeight;
@@ -4468,7 +4616,7 @@
     }
     function reloadEpubIframe() {
       const iframe = document.getElementById('epubReaderIframe');
-      if (iframe) iframe.src = './epub-reader.html?v=20260929_tts&t=' + Date.now();
+      if (iframe) iframe.src = './epub-reader.html?v=20261225_mob&t=' + Date.now();
       showToast('Đã tải lại trình đọc sách EPUB', 'info');
     }
 
@@ -4529,7 +4677,7 @@
               <input type="text" value="${escapeHtml(row.note || '')}" placeholder="Nội dung (VD: Tiền điện)…" oninput="updateExcelRowNote(${idx}, this.value)" class="w-full bg-transparent hub-text text-xs px-2 py-1.5 focus:outline-none rounded-lg" style="background: transparent;">
             </td>
             <td class="py-1.5 px-2">
-              <input type="text" value="${escapeHtml(row.val !== undefined && row.val !== null ? String(row.val) : '')}" placeholder="0 hoặc 50k*3…" oninput="updateExcelRowVal(${idx}, this.value)" onfocus="setActiveExcelInput(this)" onkeydown="handleExcelInputKeydown(event, ${idx})" class="excel-value-input hub-input w-full text-emerald-500 font-mono font-bold text-xs sm:text-sm rounded-xl px-3 py-1.5">
+              <input type="text" inputmode="${isExcelMobileKeypadOpen ? 'none' : 'text'}" value="${escapeHtml(row.val !== undefined && row.val !== null ? String(row.val) : '')}" placeholder="0 hoặc 50k*3…" oninput="updateExcelRowVal(${idx}, this.value)" onfocus="setActiveExcelInput(this)" onkeydown="handleExcelInputKeydown(event, ${idx})" class="excel-value-input hub-input w-full text-emerald-500 font-mono font-bold text-xs sm:text-sm rounded-xl px-3 py-1.5">
               <div id="excelPreview-${idx}" class="text-[10px] font-mono tabular-nums hub-muted px-1 mt-0.5 ${isFormula && !isNaN(parsed) ? '' : 'hidden'}">= ${!isNaN(parsed) ? formatExcelNumber(parsed) : ''} ₫</div>
             </td>
             <td class="py-2 px-2 text-center">
@@ -4795,6 +4943,18 @@
     }
     function closeReceiptModal() {
       document.getElementById('receiptModal').classList.add('opacity-0', 'pointer-events-none');
+    }
+
+    let isExcelMobileKeypadOpen = false;
+    function toggleExcelMobileKeypad() {
+      isExcelMobileKeypadOpen = !isExcelMobileKeypadOpen;
+      const panel = document.getElementById('excelMobileKeypadPanel');
+      const txt = document.getElementById('toggleMobileKeypadText');
+      if (panel) panel.classList.toggle('hidden', !isExcelMobileKeypadOpen);
+      if (txt) txt.textContent = isExcelMobileKeypadOpen ? 'Ẩn bàn phím số nhanh' : 'Mở bàn phím số nhanh';
+      document.querySelectorAll('.excel-value-input').forEach(inp => {
+        inp.setAttribute('inputmode', isExcelMobileKeypadOpen ? 'none' : 'text');
+      });
     }
 
     function pressMobileKey(key) {
@@ -10175,8 +10335,12 @@
         originEl.textContent = location.href.split('#')[0].split('?')[0];
       }
 
-      // PWA Controller & ?tab= deep-link shortcut support
-      if (typeof PwaController !== 'undefined') PwaController.init();
+      // Silent Service Worker registration (no visible install buttons/guides)
+      if ('serviceWorker' in navigator && (location.protocol === 'http:' || location.protocol === 'https:')) {
+        navigator.serviceWorker.register('./sw.js', { scope: './' })
+          .then((reg) => { if (reg.waiting) reg.waiting.postMessage({ type: 'SKIP_WAITING' }); })
+          .catch(() => {});
+      }
       try {
         const params = new URLSearchParams(location.search);
         const tabParam = (params.get('tab') || '').toLowerCase();
