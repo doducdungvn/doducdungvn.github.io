@@ -1,0 +1,1855 @@
+﻿<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#1a120d">
+  <title>Võ Lâm Truyền Kỳ 2.0 | Bản HTML Fan-Made - Khởi Hào Khí Mới</title>
+  <meta name="description" content="Trang chủ mô phỏng Võ Lâm Truyền Kỳ 2.0 chạy thuần HTML, kèm mini-game kiếm hiệp chơi trực tiếp trên trình duyệt với 10 đại môn phái, Ngũ Hành kích ẩn, Chiến trường Tống Kim và Cấm Địa.">
+  <meta property="og:title" content="Võ Lâm Truyền Kỳ 2.0 | Bản HTML Fan-Made">
+  <meta property="og:description" content="Khám phá 10 đại môn phái, chiến trường Tống Kim và trải nghiệm bản chơi thuần HTML ngay trên trình duyệt.">
+  <meta property="og:image" content="https://cdn-mainsite-aka.vnggames.com/products/vltk20/share-jx20-1226.jpg">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:wght@600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <style>
+    :root {
+      --bg: #0f0c0a;
+      --bg-2: #17120e;
+      --surface: rgba(24, 18, 13, 0.9);
+      --surface-light: #f6eedb;
+      --gold: #d4af37;
+      --gold-soft: #f3d77c;
+      --gold-dark: #664c00;
+      --gold-mid: #894f07;
+      --brown: #543509;
+      --brown-title: #933e00;
+      --red: #c84223;
+      --red-dark: #8e2812;
+      --text: #f3ead8;
+      --text-dim: #bfae93;
+      --border: rgba(212, 175, 55, 0.34);
+      --footer-bg: #111111;
+      --nav-h: 64px;
+      --radius: 12px;
+      --shadow: 0 18px 48px rgba(0, 0, 0, 0.52);
+    }
+
+    * { box-sizing: border-box; }
+    html {
+      scroll-behavior: smooth;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    img { max-width: 100%; display: block; }
+    a { color: inherit; text-decoration: none; }
+    button, input, select { font-family: inherit; }
+
+    .container {
+      width: 100%;
+      max-width: 1220px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    .serif { font-family: 'Noto Serif', Georgia, serif; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    /* Reveal animation */
+    .reveal {
+      opacity: 0;
+      transform: translateY(22px);
+      transition: opacity 0.65s ease, transform 0.65s ease;
+    }
+    .reveal.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Section title */
+    .sec-head {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+    .sec-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold-soft);
+      margin-bottom: 8px;
+    }
+    .sec-eyebrow::before,
+    .sec-eyebrow::after {
+      content: '';
+      width: 28px;
+      height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold));
+    }
+    .sec-eyebrow::after {
+      background: linear-gradient(90deg, var(--gold), transparent);
+    }
+    .sec-title {
+      font-family: 'Noto Serif', Georgia, serif;
+      font-size: clamp(26px, 4vw, 40px);
+      font-weight: 900;
+      margin: 0;
+      background: linear-gradient(180deg, #fff6d1 0%, #d4af37 65%, #9a6b12 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 2px 24px rgba(212, 175, 55, 0.18);
+    }
+    .sec-sub {
+      margin: 10px auto 0;
+      max-width: 640px;
+      font-size: 14px;
+      color: var(--text-dim);
+      line-height: 1.6;
+    }
+
+    /* Top Nav */
+    .topnav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 60;
+      height: calc(var(--nav-h) + env(safe-area-inset-top));
+      padding-top: env(safe-area-inset-top);
+      background: rgba(15, 12, 10, 0.84);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+      transition: background 0.25s ease;
+    }
+    .topnav.scrolled {
+      background: rgba(12, 9, 7, 0.96);
+      border-bottom-color: rgba(212, 175, 55, 0.42);
+    }
+    .topnav-inner {
+      height: var(--nav-h);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      flex-shrink: 0;
+    }
+    .brand img {
+      width: 40px;
+      height: 40px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, #3a1d0e, #0f0c0a);
+      object-fit: cover;
+    }
+    .brand-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+    .brand-text strong {
+      font-family: 'Noto Serif', Georgia, serif;
+      font-size: 16px;
+      color: var(--gold-soft);
+      white-space: nowrap;
+    }
+    .brand-text span {
+      font-size: 11px;
+      color: var(--text-dim);
+      white-space: nowrap;
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .nav-links a {
+      padding: 0 12px;
+      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      font-size: 14px;
+      font-weight: 600;
+      color: #e7dcc6;
+      white-space: nowrap;
+      border-radius: 8px;
+      transition: color 0.2s, background 0.2s;
+    }
+    .nav-links a:hover,
+    .nav-links a.active {
+      color: var(--gold-soft);
+      background: rgba(212, 175, 55, 0.12);
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn-gold {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 18px;
+      border-radius: 10px;
+      border: 1px solid #f7dc84;
+      background: linear-gradient(180deg, #e7c254 0%, #b8871a 100%);
+      color: #1c1106;
+      font-weight: 800;
+      font-size: 14px;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(212, 175, 55, 0.28);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-gold:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    .btn-gold:active { transform: translateY(0); }
+
+    .btn-red {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid #f58a6f;
+      background: linear-gradient(180deg, #d84b2a 0%, #992a12 100%);
+      color: #fff8ee;
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(200, 66, 35, 0.34);
+      transition: transform 0.15s ease, filter 0.15s ease;
+    }
+    .btn-red:hover { filter: brightness(1.08); transform: translateY(-1px); }
+
+    .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(24, 18, 13, 0.78);
+      color: var(--gold-soft);
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-outline:hover {
+      background: rgba(212, 175, 55, 0.16);
+      border-color: var(--gold);
+    }
+
+    .burger {
+      display: none;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: rgba(24, 18, 13, 0.85);
+      color: var(--gold-soft);
+      font-size: 19px;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    /* Mobile drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 75;
+      background: rgba(0, 0, 0, 0.65);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+    .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 80;
+      width: min(300px, 84vw);
+      background: #140f0b;
+      border-left: 1px solid var(--border);
+      padding: calc(18px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      transform: translateX(100%);
+      transition: transform 0.28s ease;
+    }
+    .drawer.open { transform: translateX(0); }
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 12px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.22);
+    }
+    .drawer a {
+      min-height: 46px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 0 12px;
+      border-radius: 10px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .drawer a:hover { background: rgba(212, 175, 55, 0.12); color: var(--gold-soft); }
+    .drawer .btn-gold { margin-top: 12px; }
+
+    /* Hero */
+    .hero {
+      position: relative;
+      min-height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding-top: calc(var(--nav-h) + env(safe-area-inset-top) + 24px);
+      padding-bottom: max(48px, calc(36px + env(safe-area-inset-bottom)));
+      background:
+        radial-gradient(circle at 50% 28%, rgba(147, 62, 0, 0.45), transparent 55%),
+        linear-gradient(180deg, #2a170c 0%, #0f0c0a 100%);
+      overflow: hidden;
+    }
+    .hero-bg {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+    }
+    .hero-bg picture,
+    .hero-bg img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+    }
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background:
+        linear-gradient(180deg, rgba(15, 12, 10, 0.36) 0%, rgba(15, 12, 10, 0.04) 36%, rgba(15, 12, 10, 0.72) 66%, rgba(15, 12, 10, 0.96) 88%, #0f0c0a 100%);
+    }
+    .hero-content {
+      position: relative;
+      z-index: 2;
+      text-align: center;
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 18px 18px 10px;
+      border-radius: 16px;
+      background: linear-gradient(180deg, rgba(15, 12, 10, 0.25) 0%, rgba(15, 12, 10, 0.72) 100%);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border: 1px solid rgba(212, 175, 55, 0.2);
+    }
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      background: rgba(15, 12, 10, 0.78);
+      color: var(--gold-soft);
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+    }
+    .hero-title {
+      font-family: 'Noto Serif', Georgia, serif;
+      font-size: clamp(22px, 3.6vw, 34px);
+      font-weight: 900;
+      line-height: 1.18;
+      margin: 0 0 8px;
+      background: linear-gradient(180deg, #fffbe6 0%, #f0c954 55%, #c5881c 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 2px 12px rgba(0, 0, 0, 0.85));
+    }
+    .hero-desc {
+      margin: 0 auto 18px;
+      max-width: 600px;
+      font-size: clamp(13.5px, 1.8vw, 15px);
+      color: #f4e7ce;
+      line-height: 1.55;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+    }
+    .hero-cta-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      max-width: 620px;
+      margin: 0 auto;
+    }
+    .hero-cta-grid > a {
+      width: 100%;
+      padding: 0 10px;
+      min-height: 48px;
+      font-size: 14px;
+    }
+    .hero-quick-links {
+      margin-top: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 8px 14px;
+      font-size: 13px;
+      color: #ead8b8;
+      text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
+    }
+    .hero-quick-links a:hover { color: var(--gold-soft); text-decoration: underline; }
+    .hero-quick-links .sep { color: rgba(212, 175, 55, 0.55); }
+    .hero-cdn-note {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #c8b699;
+      opacity: 0.9;
+    }
+
+    /* Section base */
+    .sec {
+      position: relative;
+      padding: 72px 0;
+      border-top: 1px solid rgba(212, 175, 55, 0.16);
+    }
+    .sec-bg-img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0.28;
+      pointer-events: none;
+    }
+    .sec-bg-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(15, 12, 10, 0.94) 0%, rgba(15, 12, 10, 0.72) 50%, rgba(15, 12, 10, 0.95) 100%);
+      pointer-events: none;
+    }
+    .sec > .container { position: relative; z-index: 2; }
+
+    /* News & Banner */
+    .sec-news {
+      background:
+        radial-gradient(circle at 20% 20%, rgba(137, 79, 7, 0.22), transparent 50%),
+        linear-gradient(180deg, #0f0c0a 0%, #1c140e 50%, #0f0c0a 100%);
+    }
+    .news-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+      gap: 20px;
+      align-items: stretch;
+    }
+    .slider-card {
+      position: relative;
+      border-radius: var(--radius);
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, #2d1b10, #120c08);
+      box-shadow: var(--shadow);
+      min-height: 280px;
+      touch-action: pan-y;
+      user-select: none;
+    }
+    .slider-track {
+      display: flex;
+      height: 100%;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
+    }
+    .slider-slide {
+      flex: 0 0 100%;
+      position: relative;
+      display: block;
+      aspect-ratio: 16 / 9;
+      background: linear-gradient(135deg, #331d10, #140e0a);
+    }
+    .slider-card .slider-slide {
+      aspect-ratio: auto;
+      min-height: 300px;
+      height: 100%;
+    }
+    .slider-slide img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    .slider-caption {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 28px 16px 34px;
+      background: linear-gradient(180deg, transparent, rgba(10, 7, 5, 0.88));
+      font-weight: 700;
+      font-size: 14px;
+      color: #fff3d6;
+    }
+    .slider-dots {
+      position: absolute;
+      left: 50%;
+      bottom: 12px;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      z-index: 4;
+    }
+    .slider-dot {
+      width: 10px;
+      height: 10px;
+      padding: 0;
+      border: 1px solid rgba(255, 240, 200, 0.7);
+      border-radius: 999px;
+      background: rgba(0, 0, 0, 0.45);
+      cursor: pointer;
+      transition: width 0.2s, background 0.2s;
+    }
+    .slider-dot.active {
+      width: 24px;
+      background: var(--gold);
+      border-color: var(--gold-soft);
+    }
+    .slider-arrow {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 4;
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 175, 55, 0.55);
+      background: rgba(15, 12, 10, 0.72);
+      color: var(--gold-soft);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .slider-arrow:hover { background: rgba(137, 79, 7, 0.85); }
+    .slider-arrow.prev { left: 12px; }
+    .slider-arrow.next { right: 12px; }
+
+    /* News panel (parchment accent like official site) */
+    .news-panel {
+      display: flex;
+      flex-direction: column;
+      border-radius: var(--radius);
+      border: 1px solid rgba(147, 62, 0, 0.45);
+      background: linear-gradient(180deg, #faf1df 0%, #f0e1c2 100%);
+      color: var(--brown);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .news-tabs-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 2px solid rgba(84, 53, 9, 0.22);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .news-tabs {
+      display: flex;
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      gap: 4px;
+      scrollbar-width: none;
+    }
+    .news-tabs::-webkit-scrollbar { display: none; }
+    .news-tab {
+      flex: none;
+      min-height: 44px;
+      padding: 0 12px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--brown);
+      font-weight: 700;
+      font-size: 14px;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: color 0.15s, background 0.15s;
+    }
+    .news-tab:hover,
+    .news-tab.active {
+      color: var(--red);
+      background: rgba(200, 66, 35, 0.1);
+    }
+    .news-viewall {
+      flex-shrink: 0;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--brown-title);
+      white-space: nowrap;
+      padding: 8px 6px;
+    }
+    .news-viewall:hover { color: var(--red); text-decoration: underline; }
+    .news-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      flex: 1;
+    }
+    .news-list li + li {
+      border-top: 1px dashed rgba(84, 53, 9, 0.24);
+    }
+    .news-list a {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 44px;
+      padding: 8px 4px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #4a2e07;
+      transition: color 0.15s, padding-left 0.15s;
+    }
+    .news-list a:hover { color: var(--red); padding-left: 8px; }
+    .news-list .n-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
+    .news-list .n-time {
+      flex-shrink: 0;
+      font-size: 12px;
+      color: var(--brown-title);
+      font-variant-numeric: tabular-nums;
+    }
+    .news-empty {
+      padding: 36px 16px;
+      text-align: center;
+      color: var(--brown);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .news-search {
+      margin-top: 12px;
+      display: flex;
+      gap: 8px;
+    }
+    .news-search input[type="text"] {
+      flex: 1;
+      min-width: 0;
+      min-height: 44px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid rgba(84, 53, 9, 0.35);
+      background: #fffaf0;
+      color: #2b1a04;
+      font-size: 16px;
+    }
+    .news-search button {
+      flex-shrink: 0;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 8px;
+      border: 1px solid var(--brown-title);
+      background: linear-gradient(180deg, #c84223, #8f2911);
+      color: #fff8ee;
+      font-weight: 700;
+      font-size: 14px;
+      cursor: pointer;
+    }
+
+    /* Ranking */
+    .rank-wrap {
+      border-radius: 16px;
+      border: 1px solid rgba(212, 175, 55, 0.48);
+      background: linear-gradient(180deg, rgba(28, 20, 12, 0.92) 0%, rgba(16, 12, 8, 0.96) 100%);
+      padding: 22px;
+      box-shadow: var(--shadow);
+    }
+    .rank-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .rank-note {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(102, 76, 0, 0.38);
+      border: 1px solid rgba(212, 175, 55, 0.4);
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gold-soft);
+    }
+    .rank-filter {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .rank-filter select {
+      min-height: 44px;
+      padding: 0 14px;
+      border-radius: 8px;
+      border: 1px solid var(--gold);
+      background: #4e3800;
+      color: #fff;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .rank-table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .rank-table {
+      width: 100%;
+      min-width: 540px;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    .rank-table th {
+      text-align: left;
+      padding: 11px 12px;
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--gold-soft);
+      border-bottom: 1px solid rgba(212, 175, 55, 0.38);
+      background: rgba(102, 76, 0, 0.25);
+    }
+    .rank-table td {
+      padding: 11px 12px;
+      border-bottom: 1px solid rgba(212, 175, 55, 0.14);
+    }
+    .rank-table tr.is-player {
+      background: linear-gradient(90deg, rgba(212, 175, 55, 0.22), rgba(200, 66, 35, 0.16));
+      outline: 1px solid rgba(212, 175, 55, 0.6);
+    }
+    .rank-table tr.is-player td { color: #fff6d1; font-weight: 700; }
+    .rank-pos {
+      display: inline-flex;
+      width: 28px;
+      height: 28px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 13px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text);
+    }
+    .rank-pos.top-1 { background: linear-gradient(135deg, #fde047, #b45309); color: #1c1003; }
+    .rank-pos.top-2 { background: linear-gradient(135deg, #e2e8f0, #64748b); color: #0f172a; }
+    .rank-pos.top-3 { background: linear-gradient(135deg, #fdba74, #9a3412); color: #1c0f06; }
+    .rank-cta {
+      margin-top: 16px;
+      padding: 14px 16px;
+      border-radius: 10px;
+      border: 1px dashed rgba(212, 175, 55, 0.5);
+      background: rgba(137, 79, 7, 0.16);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 14px;
+    }
+
+    /* Feature slider */
+    .feat-slider {
+      position: relative;
+      max-width: 980px;
+      margin: 0 auto;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, #2b1a10, #120d0a);
+      box-shadow: var(--shadow);
+      touch-action: pan-y;
+    }
+    .feat-slider .slider-slide {
+      aspect-ratio: 16 / 9;
+      cursor: zoom-in;
+    }
+
+    /* Sects */
+    .sect-stage {
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(28, 20, 14, 0.92), rgba(14, 10, 8, 0.96));
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: 0;
+    }
+    .sect-art {
+      position: relative;
+      min-height: 360px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      background:
+        radial-gradient(circle at 50% 42%, var(--sect-glow, rgba(212, 175, 55, 0.25)), transparent 65%),
+        linear-gradient(180deg, #1b130e 0%, #0d0907 100%);
+      overflow: hidden;
+    }
+    .sect-art img {
+      max-height: 460px;
+      width: auto;
+      max-width: 100%;
+      object-fit: contain;
+      transition: opacity 0.28s ease, transform 0.35s ease;
+    }
+    .sect-art img.fading { opacity: 0; transform: scale(0.97); }
+    .sect-info {
+      padding: 26px 24px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+    }
+    .sect-top-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .sect-name {
+      font-family: 'Noto Serif', Georgia, serif;
+      font-size: clamp(26px, 3.5vw, 36px);
+      font-weight: 900;
+      margin: 0;
+      color: #fff6d1;
+    }
+    .el-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 800;
+      border: 1px solid currentColor;
+      background: rgba(0, 0, 0, 0.45);
+    }
+    .sect-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 18px;
+      font-size: 14px;
+      color: var(--text-dim);
+    }
+    .sect-meta strong { color: var(--text); }
+    .sect-skills {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 7px;
+    }
+    .sect-skills li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(212, 175, 55, 0.16);
+      font-size: 13px;
+    }
+    .sk-key {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+      border-radius: 6px;
+      background: rgba(212, 175, 55, 0.2);
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      color: var(--gold-soft);
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .sect-skills .sk-lv {
+      margin-left: auto;
+      font-size: 11px;
+      color: var(--text-dim);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+    .sect-video {
+      position: relative;
+      display: block;
+      width: 100%;
+      max-width: 260px;
+      aspect-ratio: 16 / 9;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, #2d1b10, #120c08);
+      cursor: pointer;
+      padding: 0;
+    }
+    .sect-video img { width: 100%; height: 100%; object-fit: cover; }
+    .sect-video .play-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: rgba(0, 0, 0, 0.36);
+      color: #fff;
+      font-weight: 700;
+      font-size: 13px;
+      transition: background 0.2s;
+    }
+    .sect-video:hover .play-overlay { background: rgba(200, 66, 35, 0.42); }
+    .sect-btns {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .sect-btns > a,
+    .sect-btns > button {
+      width: 100%;
+      padding: 0 8px;
+      font-size: 13px;
+    }
+    .sect-tabs-wrap {
+      margin-top: 18px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 6px;
+      scrollbar-color: var(--gold-mid) transparent;
+      scrollbar-width: thin;
+    }
+    .sect-tabs {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 8px;
+      min-width: max-content;
+      margin: 0 auto;
+    }
+    .sect-tab {
+      flex: none;
+      min-height: 44px;
+      padding: 0 16px;
+      border-radius: 10px;
+      border: 1px solid rgba(212, 175, 55, 0.28);
+      background: rgba(24, 18, 13, 0.85);
+      color: var(--text-dim);
+      font-size: 14px;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .sect-tab:hover { border-color: var(--gold); color: var(--text); }
+    .sect-tab.active {
+      background: linear-gradient(180deg, rgba(212, 175, 55, 0.28), rgba(147, 62, 0, 0.36));
+      border-color: var(--gold-soft);
+      color: #fff6d1;
+      box-shadow: 0 4px 16px rgba(212, 175, 55, 0.22);
+    }
+    .sect-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+
+    /* Info section */
+    .info-card {
+      max-width: 860px;
+      margin: 0 auto;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      background: rgba(20, 15, 11, 0.9);
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+    .info-top {
+      display: flex;
+      align-items: center;
+      gap: 24px;
+    }
+    .info-icon {
+      width: 112px;
+      height: 112px;
+      border-radius: 22px;
+      border: 2px solid var(--border);
+      background: linear-gradient(135deg, #3a1d0e, #0f0c0a);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .info-rows {
+      flex: 1;
+      display: grid;
+      gap: 10px;
+    }
+    .info-row {
+      display: grid;
+      grid-template-columns: 200px minmax(0, 1fr);
+      gap: 10px;
+      font-size: 14px;
+      padding-bottom: 8px;
+      border-bottom: 1px dashed rgba(212, 175, 55, 0.18);
+    }
+    .info-row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .info-row span:first-child { color: var(--gold-soft); font-weight: 700; }
+    .info-links {
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(212, 175, 55, 0.22);
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .info-links a { width: 100%; }
+
+    /* Footer */
+    footer {
+      background: var(--footer-bg);
+      border-top: 1px solid rgba(212, 175, 55, 0.2);
+      padding: 32px 0 calc(32px + env(safe-area-inset-bottom));
+      text-align: center;
+      color: #b7aa94;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    footer a { color: var(--gold-soft); text-decoration: underline; }
+    footer p { margin: 4px 0; }
+
+    /* Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: rgba(5, 4, 3, 0.9);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox-inner {
+      position: relative;
+      width: min(1040px, 100%);
+      max-height: 90dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lightbox-inner img {
+      max-width: 100%;
+      max-height: 86dvh;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0f0c0a;
+    }
+    .lightbox-video {
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: #000;
+    }
+    .lightbox-video iframe {
+      width: 100%;
+      height: 100%;
+      border: 0;
+    }
+    .lightbox-close {
+      position: fixed;
+      top: calc(14px + env(safe-area-inset-top));
+      right: 16px;
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid var(--gold);
+      background: rgba(15, 12, 10, 0.9);
+      color: var(--gold-soft);
+      font-size: 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 125;
+    }
+
+    /* Responsive */
+    @media (max-width: 960px) {
+      .nav-links { display: none; }
+      .burger { display: inline-flex; }
+      .news-grid { grid-template-columns: 1fr; }
+      .sect-stage { grid-template-columns: 1fr; }
+      .sect-art { min-height: 280px; }
+      .sect-art img { max-height: 360px; }
+    }
+    .lbl-mobile { display: none; }
+    @media (max-width: 640px) {
+      .sec { padding: 52px 0; }
+      .hero-content { padding: 14px 12px 10px; }
+      .hero-cta-grid { gap: 6px; }
+      .hero-cta-grid > a { font-size: 12px; padding: 0 6px; gap: 5px; }
+      .lbl-desktop { display: none; }
+      .lbl-mobile { display: inline; }
+      .hero-quick-links { gap: 6px 12px; font-size: 12.5px; }
+      .hero-quick-links .sep { display: none; }
+      .sect-btns > a,
+      .sect-btns > button { font-size: 12px; padding: 0 6px; gap: 4px; }
+      .info-top { flex-direction: column; text-align: center; }
+      .info-row { grid-template-columns: 1fr; gap: 2px; }
+      .info-links { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+      .info-links a { font-size: 12px; padding: 0 4px; }
+      .rank-wrap { padding: 14px; }
+      .brand-text span { display: none; }
+      .nav-actions .btn-gold { padding: 0 12px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Fixed Top Nav -->
+  <header class="topnav" id="topnav">
+    <div class="container topnav-inner">
+      <a class="brand" href="#home">
+        <img src="https://cdn-mainsite-aka.vnggames.com/upload/vltk20/source/News/2025/9/icon-new.png" alt="VLTK 2.0" onerror="this.onerror=null;this.src='./icon-192.png';">
+        <span class="brand-text">
+          <strong>VLTK 2.0</strong>
+          <span>Bản HTML Fan-Made</span>
+        </span>
+      </a>
+      <nav class="nav-links" aria-label="Điều hướng chính">
+        <a href="#home">Trang chủ</a>
+        <a href="#news">Tin tức</a>
+        <a href="#ranking">BXH</a>
+        <a href="#features">Tính năng</a>
+        <a href="#sects">Môn phái</a>
+        <a href="#info">Thông tin</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="btn-gold" href="./game.html"><i class="fa-solid fa-play"></i> Chơi ngay</a>
+        <button class="burger" id="burgerBtn" type="button" aria-label="Mở menu"><i class="fa-solid fa-bars"></i></button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop"></div>
+  <aside class="drawer" id="mobileDrawer" aria-label="Menu di động">
+    <div class="drawer-head">
+      <strong class="serif" style="color:var(--gold-soft)">VLTK 2.0</strong>
+      <button class="burger" id="drawerClose" type="button" style="display:inline-flex" aria-label="Đóng menu"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <a href="#home"><i class="fa-solid fa-house"></i> Trang chủ</a>
+    <a href="#news"><i class="fa-solid fa-newspaper"></i> Tin tức &amp; Sự kiện</a>
+    <a href="#ranking"><i class="fa-solid fa-trophy"></i> Bảng Xếp Hạng</a>
+    <a href="#features"><i class="fa-solid fa-wand-magic-sparkles"></i> Tính năng nổi bật</a>
+    <a href="#sects"><i class="fa-solid fa-khanda"></i> Thập Đại Môn Phái</a>
+    <a href="#info"><i class="fa-solid fa-circle-info"></i> Thông tin &amp; Cấu hình</a>
+    <a class="btn-gold" href="./game.html"><i class="fa-solid fa-gamepad"></i> Vào Chơi Bản HTML</a>
+  </aside>
+
+  <!-- 1. Hero -->
+  <section class="hero" id="home">
+    <div class="hero-bg">
+      <picture>
+        <source media="(max-width: 768px)" srcset="https://cdn-mainsite-aka.vnggames.com/upload/vltk20/source/News/2025/7/mainsite/f1-m.jpg">
+        <img src="https://cdn-mainsite-aka.vnggames.com/upload/vltk20/source/News/2025/7/mainsite/f1-pc.jpg" alt="Võ Lâm Truyền Kỳ 2.0">
+      </picture>
+    </div>
+    <div class="hero-scrim"></div>
+    <div class="container hero-content">
+      <div class="hero-badge"><i class="fa-solid fa-dragon"></i> Kỷ niệm 20 năm • Võ Lâm Chân Nguyên</div>
+      <h1 class="hero-title">Võ Lâm Truyền Kỳ 2.0</h1>
+      <p class="hero-desc">Bản tái hiện thuần HTML5 zero-build dành cho người hâm mộ: 10 đại môn phái, Ngũ Hành tương khắc kích ẩn, chiến trường Tống Kim và Cấm Địa chơi ngay trên trình duyệt.</p>
+      <div class="hero-cta-grid">
+        <a class="btn-gold" href="./game.html"><i class="fa-solid fa-gamepad"></i> <span class="lbl-desktop">Chơi bản HTML</span><span class="lbl-mobile">Chơi HTML</span></a>
+        <a class="btn-red" href="https://shop.vnggames.com/vn/game/jx20" target="_blank" rel="noopener"><i class="fa-solid fa-coins"></i> Nạp thẻ</a>
+        <a class="btn-outline" href="https://vltk20.vnggames.com/" target="_blank" rel="noopener"><i class="fa-solid fa-globe"></i> <span class="lbl-desktop">Trang chủ gốc</span><span class="lbl-mobile">Trang gốc</span></a>
+      </div>
+      <div class="hero-quick-links">
+        <a href="https://id.zing.vn/v2/registerfull" target="_blank" rel="noopener">Đăng ký ZingID</a>
+        <span class="sep">|</span>
+        <a href="https://id.zing.vn/v2/infosetting/security" target="_blank" rel="noopener">Bảo vệ tài khoản</a>
+        <span class="sep">|</span>
+        <a href="https://vltk20.vnggames.com/tin-tuc/tin-tuc/huong-dan-khoa-tai-khoan-nhan-vat.html" target="_blank" rel="noopener">Khóa tài khoản</a>
+      </div>
+      <p class="hero-cdn-note">Lưu ý: Bản fan-made chạy thuần HTML, hình ảnh tham chiếu từ CDN chính thức VNGGames.</p>
+    </div>
+  </section>
+
+  <!-- 2. News + Banner -->
+  <section class="sec sec-news" id="news">
+    <div class="container">
+      <div class="sec-head reveal">
+        <div class="sec-eyebrow">Giang Hồ Tin Tức</div>
+        <h2 class="sec-title">Sự Kiện &amp; Bản Tin Võ Lâm</h2>
+      </div>
+      <div class="news-grid reveal">
+        <!-- Left Banner Slider -->
+        <div class="slider-card" id="bannerSlider" aria-label="Banner sự kiện">
+          <div class="slider-track" id="bannerTrack"></div>
+          <div class="slider-dots" id="bannerDots"></div>
+        </div>
+
+        <!-- Right News Panel -->
+        <div class="news-panel">
+          <div class="news-tabs-bar">
+            <div class="news-tabs" id="newsTabs" role="tablist">
+              <button class="news-tab active" type="button" data-cate="tin-tuc" role="tab" aria-selected="true">Tin tức</button>
+              <button class="news-tab" type="button" data-cate="su-kien" role="tab" aria-selected="false">Sự kiện</button>
+              <button class="news-tab" type="button" data-cate="tinh-nang" role="tab" aria-selected="false">Tính năng</button>
+              <button class="news-tab" type="button" data-cate="huong-dan" role="tab" aria-selected="false">Hướng dẫn</button>
+            </div>
+            <a class="news-viewall" id="newsViewAll" href="https://vltk20.vnggames.com/tin-tuc/tin-tuc.1.html" target="_blank" rel="noopener">Xem thêm <i class="fa-solid fa-angle-right"></i></a>
+          </div>
+          <div id="newsBody"></div>
+          <form class="news-search" method="get" action="https://vltk20.vnggames.com/tim-kiem.html" target="_blank">
+            <input type="text" name="q" placeholder="Tìm kiếm tin tức, sự kiện..." aria-label="Tìm kiếm tin tức">
+            <button type="submit"><i class="fa-solid fa-magnifying-glass"></i> Tìm</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Ranking -->
+  <section class="sec" id="ranking">
+    <picture>
+      <source media="(max-width: 768px)" srcset="https://cdn-mainsite-aka.vnggames.com/upload/vltk20/source/News/2026/6/w/bg-bxh-mb2.jpg">
+      <img class="sec-bg-img" loading="lazy" src="https://cdn-mainsite-aka.vnggames.com/upload/vltk20/source/News/2026/6/w/bg-bxh-pc.jpg" alt="" onerror="this.style.display='none'">
+    </picture>
+    <div class="sec-bg-overlay"></div>
+    <div class="container">
+      <div class="sec-head reveal">
+        <div class="sec-eyebrow">Cao Thủ Phong Vân</div>
+        <h2 class="sec-title">Bảng Xếp Hạng Võ Lâm</h2>
+        <p class="sec-sub">Dữ liệu trên máy chủ gốc được nạp động theo ngày; bảng dưới đây tự động ghép nhân vật của bạn từ bộ nhớ trình duyệt cùng các cao thủ mẫu.</p>
+      </div>
+      <div class="rank-wrap reveal">
+        <div class="rank-toolbar">
+          <div class="rank-note"><i class="fa-solid fa-database"></i> BXH mô phỏng (dữ liệu cục bộ)</div>
+          <div class="rank-filter">
+            <label for="rankSort" style="font-size:13px;color:var(--text-dim)">Sắp xếp:</label>
+            <select id="rankSort">
+              <option value="level">Cấp độ</option>
+              <option value="tkPoints">Công trạng Tống Kim</option>
+            </select>
+          </div>
+        </div>
+        <div class="rank-table-scroll">
+          <table class="rank-table">
+            <thead>
+              <tr>
+                <th style="width:68px">Hạng</th>
+                <th>Nhân vật</th>
+                <th>Môn phái</th>
+                <th>Cấp độ</th>
+                <th>Công trạng TK</th>
+                <th>Danh vọng</th>
+              </tr>
+            </thead>
+            <tbody id="rankTbody"></tbody>
+          </table>
+        </div>
+        <div class="rank-cta" id="rankCta"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Features -->
+  <section class="sec" id="features">
+    <picture>
+      <source media="(max-width: 768px)" srcset="https://cdn-mainsite-aka.vnggames.com/products/vltk20/landing/2025-landing-dkt/prod/hvvh_mainsite/feature/images/bg-mb.jpg">
+      <img class="sec-bg-img" loading="lazy" src="https://cdn-mainsite-aka.vnggames.com/products/vltk20/landing/2025-landing-dkt/prod/hvvh_mainsite/feature/images/bg.jpg" alt="" onerror="this.style.display='none'">
+    </picture>
+    <div class="sec-bg-overlay"></div>
+    <div class="container">
+      <div class="sec-head reveal">
+        <div class="sec-eyebrow">Tính Năng Kinh Điển</div>
+        <h2 class="sec-title">Đặc Sắc Võ Lâm 2.0</h2>
+        <p class="sec-sub">Nhấn vào từng ảnh để phóng to xem chi tiết.</p>
+      </div>
+      <div class="feat-slider reveal" id="featSlider" aria-label="Slide tính năng">
+        <div class="slider-track" id="featTrack"></div>
+        <button class="slider-arrow prev" id="featPrev" type="button" aria-label="Ảnh trước"><i class="fa-solid fa-chevron-left"></i></button>
+        <button class="slider-arrow next" id="featNext" type="button" aria-label="Ảnh sau"><i class="fa-solid fa-chevron-right"></i></button>
+        <div class="slider-dots" id="featDots"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5. Sects -->
+  <section class="sec" id="sects">
+    <picture>
+      <source media="(max-width: 768px)" srcset="https://cdn-mainsite-aka.vnggames.com/products/vltk20/landing/2025-landing-dkt/prod/hvvh_mainsite/char/images/bg-mb.jpg">
+      <img class="sec-bg-img" loading="lazy" src="https://cdn-mainsite-aka.vnggames.com/products/vltk20/landing/2025-landing-dkt/prod/hvvh_mainsite/char/images/bg.jpg" alt="" onerror="this.style.display='none'">
+    </picture>
+    <div class="sec-bg-overlay"></div>
+    <div class="container">
+      <div class="sec-head reveal">
+        <div class="sec-eyebrow">Ngũ Hành Tương Khắc</div>
+        <h2 class="sec-title">Thập Đại Môn Phái</h2>
+        <p class="sec-sub">Dùng phím mũi tên trái/phải hoặc vuốt ngang để chuyển đổi giữa 10 đại môn phái.</p>
+      </div>
+
+      <div class="sect-stage reveal" id="sectStage">
+        <div class="sect-art" id="sectArt">
+          <img id="sectImg" loading="lazy" alt="Môn phái">
+        </div>
+        <div class="sect-info">
+          <div class="sect-top-row">
+            <h3 class="sect-name" id="sectName">Thiếu Lâm</h3>
+            <span class="el-badge" id="sectElBadge">Kim</span>
+          </div>
+          <div class="sect-meta">
+            <span>Vai trò: <strong id="sectRole">—</strong></span>
+            <span>Vũ khí: <strong id="sectWeapon">—</strong></span>
+          </div>
+          <ul class="sect-skills" id="sectSkills"></ul>
+          <button class="sect-video" id="sectVideoBtn" type="button" aria-label="Xem trailer môn phái">
+            <img loading="lazy" src="https://cdn-mainsite-aka.vnggames.com/upload/vltk20/source/News/2025/7/char/thumb.jpg" alt="Trailer môn phái">
+            <span class="play-overlay"><i class="fa-solid fa-circle-play fa-lg"></i> Xem Trailer</span>
+          </button>
+          <div class="sect-btns">
+            <a class="btn-outline" id="sectIntroBtn" href="#" target="_blank" rel="noopener"><i class="fa-solid fa-book-open"></i> Giới thiệu</a>
+            <button class="btn-red" id="sectSheetBtn" type="button"><i class="fa-solid fa-scroll"></i> Chiêu thức</button>
+            <a class="btn-gold" id="sectPlayBtn" href="./game.html"><i class="fa-solid fa-play"></i> Chơi phái này</a>
+          </div>
+        </div>
+      </div>
+
+      <div class="sect-tabs-wrap reveal" id="sectTabsWrap">
+        <div class="sect-tabs" id="sectTabs" role="tablist" aria-label="Chọn môn phái"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 6. Info -->
+  <section class="sec" id="info">
+    <picture>
+      <source media="(max-width: 768px)" srcset="https://cdn-mainsite-aka.vnggames.com/upload/vltk20/source/News/2025/7/mainsite/bg-mb.jpg">
+      <img class="sec-bg-img" loading="lazy" src="https://cdn-mainsite-aka.vnggames.com/upload/vltk20/source/News/2025/7/mainsite/bg.jpg" alt="" onerror="this.style.display='none'">
+    </picture>
+    <div class="sec-bg-overlay"></div>
+    <div class="container">
+      <div class="sec-head reveal">
+        <div class="sec-eyebrow">Thông Tin Sản Phẩm</div>
+        <h2 class="sec-title">Cấu Hình &amp; Hỗ Trợ</h2>
+      </div>
+      <div class="info-card reveal">
+        <div class="info-top">
+          <img class="info-icon" loading="lazy" src="https://cdn-mainsite-aka.vnggames.com/upload/vltk20/source/News/2025/9/appicon-f.png" alt="VLTK 2.0 Icon" onerror="this.onerror=null;this.src='./icon-192.png';">
+          <div class="info-rows">
+            <div class="info-row"><span>Tên sản phẩm</span><span>Võ Lâm Truyền Kỳ 2.0</span></div>
+            <div class="info-row"><span>Nền tảng</span><span>PC (Bản chơi thử HTML chạy mọi trình duyệt)</span></div>
+            <div class="info-row"><span>Cấu hình tối thiểu</span><span>Windows 98 trở lên, CPU 500GHz / Ram 2GB, VGA 16MB DirectX 9</span></div>
+            <div class="info-row"><span>Cấu hình Level Up</span><span>Windows 10 64bit trở lên</span></div>
+            <div class="info-row"><span>Dung lượng trống</span><span>5GB</span></div>
+          </div>
+        </div>
+        <div class="info-links">
+          <a class="btn-outline" href="https://id.zing.vn/v2/infosetting/security" target="_blank" rel="noopener"><i class="fa-solid fa-shield-halved"></i> Bảo vệ TK</a>
+          <a class="btn-outline" href="https://policies.vnggames.com/dieukhoanvngcorp.html" target="_blank" rel="noopener"><i class="fa-solid fa-file-contract"></i> Điều khoản</a>
+          <a class="btn-outline" href="https://support.vnggames.com/" target="_blank" rel="noopener"><i class="fa-solid fa-headset"></i> Hỗ trợ</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Footer -->
+  <footer>
+    <div class="container">
+      <p><strong style="color:var(--gold-soft)">Bản mô phỏng fan-made, chạy thuần HTML.</strong> Hình ảnh, thương hiệu © VNGGames / Kingsoft.</p>
+      <p>Trang chủ chính thức: <a href="https://vltk20.vnggames.com/" target="_blank" rel="noopener">vltk20.vnggames.com</a> • Hotline hỗ trợ: <strong class="tabular">1900 561 558</strong></p>
+      <p><a href="./game.html">Mở trực tiếp bản game HTML5</a></p>
+    </div>
+  </footer>
+
+  <!-- Shared Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="Xem chi tiết">
+    <button class="lightbox-close" id="lightboxClose" type="button" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+    <div class="lightbox-inner" id="lightboxInner"></div>
+  </div>
+
+  <script src="./js/data.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    var CDN = 'https://cdn-mainsite-aka.vnggames.com/upload/vltk20/source/';
+    var SAVE_KEY = 'vltk20_save_v1';
+
+    var EL_COLORS = {
+      kim: '#facc15',
+      moc: '#22c55e',
+      thuy: '#38bdf8',
+      hoa: '#f97316',
+      tho: '#d97706'
+    };
+
+    var BANNERS = [
+      { img: CDN + 'Banner/2026/banner-gs.jpg', href: 'https://vltk20.vnggames.com/ban-cap-nhat-thang-12', title: 'Bản cập nhật mừng Giáng Sinh 2026' },
+      { img: CDN + 'Banner/2026/banner-thdnb.jpg', href: 'https://vltk20.vnggames.com/thien-ha-de-nhat-bang-2026', title: 'Thiên Hạ Đệ Nhất Bang 2026' },
+      { img: CDN + 'Banner/2025/BannerSK3.jpg', href: 'https://vltk20.vnggames.com/tin-tuc/huong-dan/huong-dan-su-dung-auto-ingame-vltk-2-0.html', title: 'Hướng dẫn sử dụng Auto ingame VLTK 2.0' },
+      { img: CDN + 'Banner/2025/BannerSK1.jpg', href: 'https://vltk20.vnggames.com/tin-tuc/huong-dan/he-thong-tien-te-huong-dan-nap-the.html', title: 'Hệ thống tiền tệ & Hướng dẫn nạp thẻ' },
+      { img: CDN + 'Banner/2026/banner-nkdp.jpg', href: 'https://vltk20.vnggames.com/nhat-kich-dinh-phong', title: 'Nhất Kích Đỉnh Phong' }
+    ];
+
+    var NEWS_BASE = 'https://vltk20.vnggames.com/tin-tuc/tin-tuc/';
+    var NEWS_ITEMS = [
+      { title: 'Chiến trường Tống Kim hòa mình cùng Giáng Sinh', date: '22-12', url: NEWS_BASE + 'chien-truong-tong-kim-hoa-minh-cung-giang-sinh.html' },
+      { title: 'Vui cùng hoạt động thắp sáng Thông Giáng Sinh', date: '22-12', url: NEWS_BASE + 'vui-cung-hoat-dong-thap-sang-thong-giang-sinh.html' },
+      { title: 'Tham gia ngay thử thách cùng Ông Già Noel', date: '22-12', url: NEWS_BASE + 'tham-gia-ngay-thu-thach-cung-ong-gia-noel.html' },
+      { title: 'Online Giáng Sinh - Nhận thưởng hậu hĩnh', date: '22-12', url: NEWS_BASE + 'online-giang-sinh-nhan-thuong-hau-hinh.html' },
+      { title: '23/12: Cập nhật một số phím tắt mới', date: '22-12', url: NEWS_BASE + '23-12-cap-nhat-he-thong-phim-tat-moi.html' },
+      { title: 'Điều chỉnh kỹ năng một số môn phái võ lâm', date: '22-12', url: NEWS_BASE + 'dieu-chinh-ky-nang-mot-so-mon-phai-vo-lam.html' },
+      { title: 'Cùng chờ đón bản cập nhật mừng Giáng Sinh 2026', date: '18-12', url: 'https://vltk20.vnggames.com/ban-cap-nhat-thang-12' }
+    ];
+
+    var NEWS_CATES = {
+      'tin-tuc': { label: 'Tin tức', url: 'https://vltk20.vnggames.com/tin-tuc/tin-tuc.1.html' },
+      'su-kien': { label: 'Sự kiện', url: 'https://vltk20.vnggames.com/tin-tuc/su-kien.1.html' },
+      'tinh-nang': { label: 'Tính năng', url: 'https://vltk20.vnggames.com/tin-tuc/tinh-nang.1.html' },
+      'huong-dan': { label: 'Hướng dẫn', url: 'https://vltk20.vnggames.com/tin-tuc/huong-dan.1.html' }
+    };
+
+    var FEATURE_IMAGES = [1, 2, 3, 4, 5, 6, 7].map(function (n) { return CDN + 'News/2025/9/' + n + '.jpg'; });
+
+    var SECT_MEDIA = [
+      { id: 'thieulam', name: 'Thiếu Lâm', el: 'kim', elName: 'Kim', img: 'thieulam1', yt: 'yS5NxigPLJc', sheet: 'stl', slug: 'thieu-lam' },
+      { id: 'caibang', name: 'Cái Bang', el: 'hoa', elName: 'Hỏa', img: 'caibang1', yt: 'GBTN2jqzfiE', sheet: 'scb', slug: 'cai-bang' },
+      { id: 'vodang', name: 'Võ Đang', el: 'tho', elName: 'Thổ', img: 'vodang', yt: 'pCgCCQhKqWg', sheet: 'svd', slug: 'vo-dang' },
+      { id: 'ngami', name: 'Nga Mi', el: 'thuy', elName: 'Thủy', img: 'ngami', yt: 'IE9CWH70x9c', sheet: 'snm', slug: 'nga-mi' },
+      { id: 'duongmon', name: 'Đường Môn', el: 'moc', elName: 'Mộc', img: 'duongmon', yt: 'X2iCzvLYpRg', sheet: 'sdm', slug: 'duong-mon' },
+      { id: 'thienvuong', name: 'Thiên Vương', el: 'kim', elName: 'Kim', img: 'thienvuong1', yt: 'yUCZLh4B5cM', sheet: 'stv', slug: 'thien-vuong' },
+      { id: 'thiennhan', name: 'Thiên Nhẫn', el: 'hoa', elName: 'Hỏa', img: 'thiennhan1', yt: 'bCBrRUehiMw', sheet: 'stn', slug: 'thien-nhan' },
+      { id: 'ngudoc', name: 'Ngũ Độc', el: 'moc', elName: 'Mộc', img: 'ngudoc', yt: '7I1K04AtihY', sheet: 'snd', slug: 'ngu-doc' },
+      { id: 'thuyyen', name: 'Thúy Yên', el: 'thuy', elName: 'Thủy', img: 'thuyyen', yt: '2QOafMwO0UE', sheet: 'sty', slug: 'thuy-yen' },
+      { id: 'conlon', name: 'Côn Lôn', el: 'tho', elName: 'Thổ', img: 'conlon1', yt: 'EaEtr0tOvDw', sheet: 'scl', slug: 'con-lon' }
+    ];
+
+    var NPC_HEROES = [
+      { name: 'Tiêu Phong Tái Thế', sectId: 'caibang', level: 118, tkPoints: 340, reputation: 1280 },
+      { name: 'Độc Cô Kiếm Ma', sectId: 'vodang', level: 112, tkPoints: 295, reputation: 1140 },
+      { name: 'Bạch Phát Thánh Tăng', sectId: 'thieulam', level: 106, tkPoints: 260, reputation: 980 },
+      { name: 'Hàn Băng Tiên Tử', sectId: 'ngami', level: 98, tkPoints: 215, reputation: 860 },
+      { name: 'Vô Ảnh Đường Chủ', sectId: 'duongmon', level: 91, tkPoints: 240, reputation: 790 },
+      { name: 'Thiết Thương Bá Vương', sectId: 'thienvuong', level: 84, tkPoints: 185, reputation: 710 },
+      { name: 'Hỏa Long Ma Tôn', sectId: 'thiennhan', level: 76, tkPoints: 162, reputation: 630 },
+      { name: 'U Minh Độc Hậu', sectId: 'ngudoc', level: 63, tkPoints: 128, reputation: 520 },
+      { name: 'Tuyết Vũ Thúy Yên', sectId: 'thuyyen', level: 48, tkPoints: 86, reputation: 390 }
+    ];
+
+    function escHtml(s) {
+      return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+        return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+      });
+    }
+
+    // Nav scroll & mobile drawer
+    var topnav = document.getElementById('topnav');
+    window.addEventListener('scroll', function () {
+      topnav.classList.toggle('scrolled', window.scrollY > 30);
+    }, { passive: true });
+
+    var drawer = document.getElementById('mobileDrawer');
+    var drawerBackdrop = document.getElementById('drawerBackdrop');
+    function setDrawer(open) {
+      drawer.classList.toggle('open', open);
+      drawerBackdrop.classList.toggle('open', open);
+    }
+    document.getElementById('burgerBtn').addEventListener('click', function () { setDrawer(true); });
+    document.getElementById('drawerClose').addEventListener('click', function () { setDrawer(false); });
+    drawerBackdrop.addEventListener('click', function () { setDrawer(false); });
+    drawer.querySelectorAll('a').forEach(function (a) {
+      a.addEventListener('click', function () { setDrawer(false); });
+    });
+
+    // Shared Lightbox
+    var lightbox = document.getElementById('lightbox');
+    var lightboxInner = document.getElementById('lightboxInner');
+    function openLightboxImage(src, alt) {
+      lightboxInner.innerHTML = '<img src="' + escHtml(src) + '" alt="' + escHtml(alt || '') + '">';
+      lightbox.classList.add('open');
+    }
+    function openLightboxVideo(ytId) {
+      lightboxInner.innerHTML =
+        '<div class="lightbox-video">' +
+          '<iframe src="https://www.youtube-nocookie.com/embed/' + encodeURIComponent(ytId) + '?autoplay=1" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen title="Trailer môn phái"></iframe>' +
+        '</div>';
+      lightbox.classList.add('open');
+    }
+    function closeLightbox() {
+      lightbox.classList.remove('open');
+      var iframe = lightboxInner.querySelector('iframe');
+      if (iframe) iframe.src = '';
+      lightboxInner.innerHTML = '';
+    }
+    document.getElementById('lightboxClose').addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', function (e) {
+      if (e.target === lightbox) closeLightbox();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && lightbox.classList.contains('open')) closeLightbox();
+    });
+
+    // Reusable Vanilla Slider
+    function createSlider(rootEl, trackEl, dotsEl, count, opts) {
+      opts = opts || {};
+      var idx = 0;
+      var timer = null;
+      var startX = null;
+      var dots = [];
+
+      for (var i = 0; i < count; i++) {
+        (function (iCopy) {
+          var d = document.createElement('button');
+          d.type = 'button';
+          d.className = 'slider-dot' + (iCopy === 0 ? ' active' : '');
+          d.setAttribute('aria-label', 'Slide ' + (iCopy + 1));
+          d.addEventListener('click', function () { go(iCopy); restart(); });
+          dotsEl.appendChild(d);
+          dots.push(d);
+        })(i);
+      }
+
+      function go(n) {
+        idx = (n + count) % count;
+        trackEl.style.transform = 'translateX(' + (-idx * 100) + '%)';
+        dots.forEach(function (d, j) { d.classList.toggle('active', j === idx); });
+      }
+      function stop() { if (timer) { clearInterval(timer); timer = null; } }
+      function start() {
+        if (!opts.autoplay) return;
+        stop();
+        timer = setInterval(function () { go(idx + 1); }, opts.interval || 4000);
+      }
+      function restart() { stop(); start(); }
+
+      rootEl.addEventListener('mouseenter', stop);
+      rootEl.addEventListener('mouseleave', start);
+      rootEl.addEventListener('pointerdown', function (e) { startX = e.clientX; });
+      rootEl.addEventListener('pointerup', function (e) {
+        if (startX === null) return;
+        var dx = e.clientX - startX;
+        startX = null;
+        if (Math.abs(dx) > 42) {
+          go(dx < 0 ? idx + 1 : idx - 1);
+          restart();
+        }
+      });
+      rootEl.addEventListener('pointercancel', function () { startX = null; });
+
+      start();
+      return { go: go, next: function () { go(idx + 1); restart(); }, prev: function () { go(idx - 1); restart(); } };
+    }
+
+    // Banner slider
+    var bannerTrack = document.getElementById('bannerTrack');
+    BANNERS.forEach(function (b) {
+      var a = document.createElement('a');
+      a.className = 'slider-slide';
+      a.href = b.href;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.innerHTML = '<img loading="lazy" src="' + escHtml(b.img) + '" alt="' + escHtml(b.title) + '"><div class="slider-caption">' + escHtml(b.title) + '</div>';
+      bannerTrack.appendChild(a);
+    });
+    createSlider(document.getElementById('bannerSlider'), bannerTrack, document.getElementById('bannerDots'), BANNERS.length, { autoplay: true, interval: 4000 });
+
+    // News tabs
+    var newsBody = document.getElementById('newsBody');
+    var newsViewAll = document.getElementById('newsViewAll');
+    function renderNews(cate) {
+      var info = NEWS_CATES[cate] || NEWS_CATES['tin-tuc'];
+      newsViewAll.href = info.url;
+      if (cate === 'tin-tuc') {
+        var ul = document.createElement('ul');
+        ul.className = 'news-list';
+        ul.innerHTML = NEWS_ITEMS.map(function (it) {
+          return '<li><a href="' + escHtml(it.url) + '" target="_blank" rel="noopener" title="' + escHtml(it.title) + '">' +
+            '<span class="n-title">' + escHtml(it.title) + '</span>' +
+            '<span class="n-time">' + escHtml(it.date) + '</span>' +
+          '</a></li>';
+        }).join('');
+        newsBody.innerHTML = '';
+        newsBody.appendChild(ul);
+      } else {
+        newsBody.innerHTML =
+          '<div class="news-empty">' +
+            '<i class="fa-solid fa-scroll fa-2x" style="color:var(--brown-title)"></i>' +
+            '<p style="margin:0;font-size:14px;line-height:1.5">Danh mục <strong>' + escHtml(info.label) + '</strong> được cập nhật trực tiếp trên trang chủ chính thức VNGGames.</p>' +
+            '<a class="btn-red" href="' + escHtml(info.url) + '" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square"></i> Xem mục ' + escHtml(info.label) + '</a>' +
+          '</div>';
+      }
+    }
+    document.getElementById('newsTabs').addEventListener('click', function (e) {
+      var btn = e.target.closest('.news-tab');
+      if (!btn) return;
+      document.querySelectorAll('.news-tab').forEach(function (t) {
+        var on = t === btn;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      renderNews(btn.getAttribute('data-cate'));
+    });
+    renderNews('tin-tuc');
+
+    // Ranking from localStorage + NPCs
+    var rankTbody = document.getElementById('rankTbody');
+    var rankCta = document.getElementById('rankCta');
+    var rankSort = document.getElementById('rankSort');
+    function loadPlayerSave() {
+      try {
+        var raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return null;
+        var p = JSON.parse(raw);
+        if (!p || !p.sectId || !p.name) return null;
+        return p;
+      } catch (e) { return null; }
+    }
+    function renderRanking() {
+      var sortKey = rankSort.value === 'tkPoints' ? 'tkPoints' : 'level';
+      var player = loadPlayerSave();
+      var rows = NPC_HEROES.slice();
+      if (player) {
+        rows.push({
+          name: player.name,
+          sectId: player.sectId,
+          level: player.level || 1,
+          tkPoints: player.tkPoints || 0,
+          reputation: player.reputation || 0,
+          isPlayer: true
+        });
+      }
+      rows.sort(function (a, b) {
+        if (b[sortKey] !== a[sortKey]) return b[sortKey] - a[sortKey];
+        return (b.reputation || 0) - (a.reputation || 0);
+      });
+      var sects = (window.VLTK && window.VLTK.SECTS) || {};
+      rankTbody.innerHTML = rows.map(function (r, i) {
+        var pos = i + 1;
+        var posCls = pos <= 3 ? ' top-' + pos : '';
+        var sect = sects[r.sectId];
+        var sectName = sect ? sect.name : r.sectId;
+        var elColor = sect ? (EL_COLORS[sect.element] || '#d4af37') : '#d4af37';
+        return '<tr class="' + (r.isPlayer ? 'is-player' : '') + '">' +
+          '<td><span class="rank-pos' + posCls + ' tabular">' + pos + '</span></td>' +
+          '<td>' + escHtml(r.name) + (r.isPlayer ? ' <span style="font-size:11px;color:var(--gold-soft)">(Bạn)</span>' : '') + '</td>' +
+          '<td style="color:' + escHtml(elColor) + ';font-weight:700">' + escHtml(sectName) + '</td>' +
+          '<td class="tabular">Lv.' + Number(r.level || 1) + '</td>' +
+          '<td class="tabular">' + Number(r.tkPoints || 0) + '</td>' +
+          '<td class="tabular">' + Number(r.reputation || 0) + '</td>' +
+        '</tr>';
+      }).join('');
+
+      if (!player) {
+        rankCta.innerHTML = '<span>Bạn chưa có nhân vật trong trình duyệt. Hãy tạo hiệp khách để góp mặt trên BXH!</span>' +
+          '<a class="btn-gold" href="./game.html"><i class="fa-solid fa-user-plus"></i> Tạo nhân vật để lên BXH</a>';
+      } else {
+        rankCta.innerHTML = '<span>Đang đồng bộ nhân vật <strong>' + escHtml(player.name) + '</strong> (Lv.' + Number(player.level || 1) + ') từ bộ nhớ cục bộ.</span>' +
+          '<a class="btn-gold" href="./game.html"><i class="fa-solid fa-play"></i> Tiếp tục luyện công</a>';
+      }
+    }
+    rankSort.addEventListener('change', renderRanking);
+    renderRanking();
+
+    // Feature slider
+    var featTrack = document.getElementById('featTrack');
+    FEATURE_IMAGES.forEach(function (src, i) {
+      var div = document.createElement('div');
+      div.className = 'slider-slide';
+      div.innerHTML = '<img loading="lazy" src="' + escHtml(src) + '" alt="Tính năng VLTK 2.0 #' + (i + 1) + '">';
+      div.addEventListener('click', function () { openLightboxImage(src, 'Tính năng VLTK 2.0 #' + (i + 1)); });
+      featTrack.appendChild(div);
+    });
+    var featSlider = createSlider(document.getElementById('featSlider'), featTrack, document.getElementById('featDots'), FEATURE_IMAGES.length, { autoplay: true, interval: 4800 });
+    document.getElementById('featPrev').addEventListener('click', featSlider.prev);
+    document.getElementById('featNext').addEventListener('click', featSlider.next);
+
+    // Sects showcase
+    var sectIdx = 0;
+    var sectArt = document.getElementById('sectArt');
+    var sectImg = document.getElementById('sectImg');
+    var sectName = document.getElementById('sectName');
+    var sectElBadge = document.getElementById('sectElBadge');
+    var sectRole = document.getElementById('sectRole');
+    var sectWeapon = document.getElementById('sectWeapon');
+    var sectSkills = document.getElementById('sectSkills');
+    var sectVideoBtn = document.getElementById('sectVideoBtn');
+    var sectIntroBtn = document.getElementById('sectIntroBtn');
+    var sectSheetBtn = document.getElementById('sectSheetBtn');
+    var sectPlayBtn = document.getElementById('sectPlayBtn');
+    var sectTabs = document.getElementById('sectTabs');
+
+    function isMobileView() { return window.innerWidth <= 768; }
+
+    SECT_MEDIA.forEach(function (s, i) {
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'sect-tab' + (i === 0 ? ' active' : '');
+      btn.setAttribute('role', 'tab');
+      btn.innerHTML = '<span class="sect-dot" style="background:' + EL_COLORS[s.el] + '"></span>' + escHtml(s.name);
+      btn.addEventListener('click', function () { selectSect(i, true); });
+      sectTabs.appendChild(btn);
+    });
+
+    function selectSect(i, scrollTab) {
+      sectIdx = (i + SECT_MEDIA.length) % SECT_MEDIA.length;
+      var m = SECT_MEDIA[sectIdx];
+      var data = (window.VLTK && window.VLTK.SECTS && window.VLTK.SECTS[m.id]) || null;
+      var color = EL_COLORS[m.el] || '#d4af37';
+
+      sectImg.classList.add('fading');
+      var targetSrc = CDN + 'News/2025/7/char/' + m.img + (isMobileView() ? '-mb.png' : '.png');
+      setTimeout(function () {
+        sectImg.src = targetSrc;
+        sectImg.alt = m.name;
+        sectImg.onload = function () { sectImg.classList.remove('fading'); };
+        sectImg.onerror = function () { sectImg.classList.remove('fading'); };
+        setTimeout(function () { sectImg.classList.remove('fading'); }, 350);
+      }, 90);
+
+      sectArt.style.setProperty('--sect-glow', color + '44');
+      sectName.textContent = m.name;
+      sectElBadge.textContent = 'Hệ ' + m.elName;
+      sectElBadge.style.color = color;
+      sectRole.textContent = data ? data.role : '—';
+      sectWeapon.textContent = data ? data.weapon : '—';
+
+      if (data && Array.isArray(data.skills)) {
+        sectSkills.innerHTML = data.skills.map(function (sk) {
+          return '<li><span class="sk-key">' + escHtml(sk.key) + '</span><span>' + escHtml(sk.name) + '</span><span class="sk-lv">Lv.' + sk.unlockLv + '</span></li>';
+        }).join('');
+      } else {
+        sectSkills.innerHTML = '';
+      }
+
+      sectIntroBtn.href = 'https://vltk20.vnggames.com/tin-tuc/huong-dan/gioi-thieu-phai-' + m.slug + '.html';
+      sectPlayBtn.href = './game.html?sect=' + encodeURIComponent(m.id);
+
+      var tabBtns = sectTabs.querySelectorAll('.sect-tab');
+      tabBtns.forEach(function (t, j) {
+        var on = j === sectIdx;
+        t.classList.toggle('active', on);
+        t.setAttribute('aria-selected', on ? 'true' : 'false');
+        if (on && scrollTab && t.scrollIntoView) {
+          t.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+        }
+      });
+    }
+
+    sectVideoBtn.addEventListener('click', function () {
+      openLightboxVideo(SECT_MEDIA[sectIdx].yt);
+    });
+    sectSheetBtn.addEventListener('click', function () {
+      var m = SECT_MEDIA[sectIdx];
+      openLightboxImage(CDN + 'News/2025/9/' + m.sheet + '.jpg', 'Chiêu thức phái ' + m.name);
+    });
+
+    // Swipe & arrow keys on sect stage
+    var sectStage = document.getElementById('sectStage');
+    var sectStartX = null;
+    sectStage.addEventListener('pointerdown', function (e) { sectStartX = e.clientX; });
+    sectStage.addEventListener('pointerup', function (e) {
+      if (sectStartX === null) return;
+      var dx = e.clientX - sectStartX;
+      sectStartX = null;
+      if (Math.abs(dx) > 52) selectSect(dx < 0 ? sectIdx + 1 : sectIdx - 1, true);
+    });
+    sectStage.addEventListener('pointercancel', function () { sectStartX = null; });
+    document.addEventListener('keydown', function (e) {
+      if (lightbox.classList.contains('open')) return;
+      var tag = (e.target && e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (e.key === 'ArrowRight') selectSect(sectIdx + 1, true);
+      else if (e.key === 'ArrowLeft') selectSect(sectIdx - 1, true);
+    });
+
+    selectSect(0, false);
+
+    // Reveal on scroll
+    var reveals = document.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window) {
+      var io = new IntersectionObserver(function (entries) {
+        entries.forEach(function (entry) {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            io.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.1 });
+      reveals.forEach(function (el) { io.observe(el); });
+    } else {
+      reveals.forEach(function (el) { el.classList.add('is-visible'); });
+    }
+
+    // Silent PWA registration
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  })();
+  </script>
+</body>
+</html>

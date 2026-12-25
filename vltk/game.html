@@ -1,0 +1,333 @@
+﻿<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#100d0a">
+  <title>Võ Lâm Truyền Kỳ 2.0 HTML5 | Chơi Ngay</title>
+  <meta name="description" content="Trò chơi Võ Lâm Truyền Kỳ 2.0 2.5D Cổ Trang chạy thuần HTML5: 10 đại môn phái, Ngũ Hành kích ẩn, Chiến trường Tống Kim, Cấm Địa và Boss Hoàng Kim.">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Noto+Serif:wght@600;700;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="./css/game.css">
+</head>
+<body>
+  <div id="appShell" class="hidden">
+    <!-- Mobile Zone 1: Compact Full-Width Top Header (<= 768px only) -->
+    <header id="mobileTopBar">
+      <div class="mtb-row1">
+        <div class="mtb-portrait" id="mbPortrait" title="Nhân vật">
+          <img src="./assets/items/helm.png" alt="">
+          <span class="dpf-lv tabular" id="mbLv">1</span>
+        </div>
+        <div class="mtb-meta">
+          <span class="mtb-sect" id="mbSect">Thiếu Lâm</span>
+          <span class="dpf-srv">Sơn Hà Xã Tắc</span>
+          <span class="mtb-pow tabular">LC <strong id="mbPower">100</strong></span>
+        </div>
+        <div class="mtb-right">
+          <button type="button" class="mtb-rank-btn" id="btnMbRank" title="BXH"><img src="./assets/items/trophy.png" alt=""><span>BXH</span></button>
+          <span class="mtb-gold tabular"><i class="fa-solid fa-coins"></i> <span id="mbSilver">0</span></span>
+          <button type="button" class="mtb-fs-btn" id="btnMbFs" aria-label="Toàn màn hình"><i class="fa-solid fa-expand"></i></button>
+        </div>
+      </div>
+      <div class="mtb-row2">
+        <div class="vital-box bar-hp"><span class="v-lbl">HP</span><div class="v-track"><div class="bar-fill" id="mbHpBar"></div><div class="bar-txt tabular" id="mbHpTxt">0/0</div></div></div>
+        <div class="vital-box bar-mp"><span class="v-lbl">MP</span><div class="v-track"><div class="bar-fill" id="mbMpBar"></div><div class="bar-txt tabular" id="mbMpTxt">0/0</div></div></div>
+      </div>
+      <div class="mtb-row3">
+        <div class="vital-box bar-exp"><span class="v-lbl">EXP</span><div class="v-track slim"><div class="bar-fill" id="mbExpBar"></div><div class="bar-txt tabular" id="mbExpTxt">0%</div></div></div>
+      </div>
+    </header>
+
+    <!-- Stage Wrapper (Desktop: fixed full viewport; Mobile: ~46dvh upper live pane) -->
+    <div id="canvasStage">
+      <canvas id="gameCanvas"></canvas>
+
+      <div id="hud">
+        <!-- Desktop Top-Left: 18+ + Online count + Quest chip -->
+        <div class="dk-top-left interactive">
+          <div class="age-badge-row">
+            <span class="age-badge">18+</span>
+            <div class="online-meta">
+              <span class="online-txt"><strong class="tabular">950</strong> người đang online</span>
+              <span class="server-sub">Sơn Hà Xã Tắc • Cổ Điển</span>
+            </div>
+          </div>
+          <button type="button" class="mini-quest-chip" id="btnQuestChip"><i class="fa-solid fa-scroll"></i> <span id="questChipTxt">Nhiệm vụ</span></button>
+          <div class="hud-buffs" id="hudBuffs"></div>
+        </div>
+
+        <!-- Desktop Top-Center: Ornate Player Frame -->
+        <div class="dk-player-frame interactive">
+          <button type="button" class="dpf-portrait" id="dkPortrait" title="Thông tin nhân vật (F3)">
+            <img src="./assets/items/helm.png" alt="">
+            <span class="dpf-lv tabular" id="dkLv">1</span>
+          </button>
+          <div class="dpf-mid">
+            <div class="dpf-row1">
+              <span class="dpf-name" id="dkName">Hiệp Khách</span>
+              <span class="dpf-sect" id="dkSect">Thiếu Lâm</span>
+              <span class="dpf-srv">Sơn Hà Xã Tắc</span>
+              <span class="dpf-pow tabular">Lực Chiến <strong id="dkPower">100</strong></span>
+              <button type="button" class="dpf-rank-btn" id="btnDkRank" title="Bảng Xếp Hạng"><img src="./assets/items/trophy.png" alt=""> BXH</button>
+              <span class="dpf-gold tabular"><i class="fa-solid fa-coins"></i> <span id="dkSilver">0</span></span>
+            </div>
+            <div class="dpf-bars">
+              <div class="vital-box bar-hp"><span class="v-lbl">HP</span><div class="v-track"><div class="bar-fill" id="hudHpBar"></div><div class="bar-txt tabular" id="hudHpTxt">0/0</div></div></div>
+              <div class="vital-box bar-mp"><span class="v-lbl">MP</span><div class="v-track"><div class="bar-fill" id="hudMpBar"></div><div class="bar-txt tabular" id="hudMpTxt">0/0</div></div></div>
+              <div class="vital-box bar-exp"><span class="v-lbl">EXP</span><div class="v-track"><div class="bar-fill" id="hudExpBar"></div><div class="bar-txt tabular" id="hudExpTxt">0%</div></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top-Right: Toolbar + Auto Switch + Minimap + Desktop Map Dropdown & Kênh 1-6 -->
+        <div class="dk-top-right interactive">
+          <div class="rt-toolbar">
+            <button type="button" class="rt-ic" id="btnSaveQuick" title="Lưu tiến độ" aria-label="Lưu"><i class="fa-solid fa-floppy-disk"></i></button>
+            <button type="button" class="rt-ic" id="btnMusic" title="Bật/Tắt nhạc nền" aria-label="Nhạc nền"><i class="fa-solid fa-music"></i></button>
+            <button type="button" class="rt-ic" id="btnSfx" title="Bật/Tắt hiệu ứng" aria-label="Hiệu ứng"><i class="fa-solid fa-volume-high"></i></button>
+            <button type="button" class="rt-ic" id="btnFullscreen" title="Toàn màn hình" aria-label="Toàn màn hình"><i class="fa-solid fa-expand"></i></button>
+            <button type="button" class="rt-ic" id="btnSettingsQuick" title="Cài đặt" aria-label="Cài đặt"><i class="fa-solid fa-gear"></i></button>
+            <button type="button" class="auto-switch" id="btnAutoSwitch" title="Tự động đánh (F)">
+              <span class="as-lbl">Auto</span>
+              <span class="as-track"><span class="as-knob"></span></span>
+            </button>
+          </div>
+
+          <div class="minimap-frame">
+            <div class="mm-head">
+              <span class="map-name" id="hudMapName">Ba Lăng Huyện</span>
+              <span class="mm-coords tabular" id="hudCoords">225/186</span>
+            </div>
+            <canvas id="miniCanvas" width="144" height="100"></canvas>
+            <div class="mm-foot tabular" id="mmFoot">60 FPS • Kênh 1</div>
+          </div>
+
+          <div class="dk-map-panel">
+            <select id="dkMapSelect" class="map-dropdown" aria-label="Chọn bản đồ luyện công"></select>
+            <div class="ch-row">
+              <span class="ch-lbl">Kênh</span>
+              <div class="ch-grid" id="dkChannelGrid"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Mobile Stage Left Overlays (<=768px) -->
+        <div class="mb-stage-left interactive">
+          <span class="mb-online-txt tabular">950 online • <span id="mbChannelBadge">K1</span></span>
+          <span class="age-badge sm">18+</span>
+          <button type="button" class="mb-pill-btn" id="btnMbChat"><i class="fa-solid fa-comment-dots"></i> Chat</button>
+          <button type="button" class="mb-pill-btn on" id="btnMbRotate"><i class="fa-solid fa-rotate"></i> <span id="mbRotateLbl">Xoay chiêu: Bật</span></button>
+        </div>
+
+        <!-- Target / Tống Kim Chip / Mode Scoreboard -->
+        <div class="hud-center">
+          <button type="button" class="tk-event-chip interactive" id="btnTkChip"><i class="fa-solid fa-flag"></i> <span id="tkChipTxt">Tống Kim 11:00 • Báo danh</span></button>
+          <div class="target-box hidden" id="hudTarget">
+            <div class="target-head">
+              <span id="tgtName">—</span>
+              <span id="tgtMeta" class="tabular">—</span>
+            </div>
+            <div class="v-track bar-hp"><div class="bar-fill" id="tgtHpBar"></div><div class="bar-txt tabular" id="tgtHpTxt">0/0</div></div>
+          </div>
+          <div class="mode-box hidden" id="hudMode"></div>
+        </div>
+
+        <!-- Banner -->
+        <div class="hud-banner" id="hudBanner">
+          <h3 id="bannerTitle"></h3>
+          <p id="bannerSub"></p>
+        </div>
+
+        <!-- Toast Stack -->
+        <div class="toast-stack" id="toastStack"></div>
+
+        <!-- Desktop Bottom-Left Interactive Chat Box -->
+        <div class="hud-log interactive" id="hudLog">
+          <div class="log-head">
+            <div class="log-tabs" id="logTabs">
+              <button type="button" class="log-tab active" data-filter="world">Thế giới</button>
+              <button type="button" class="log-tab" data-filter="horn">Loa</button>
+              <button type="button" class="log-tab" data-filter="party">Tổ đội</button>
+              <button type="button" class="log-tab" data-filter="guild">Bang hội</button>
+              <button type="button" class="log-tab" data-filter="system">Hệ thống</button>
+            </div>
+            <button type="button" class="log-collapse" id="logToggle" aria-label="Thu gọn"><i class="fa-solid fa-chevron-down" id="logCaret"></i></button>
+          </div>
+          <ul class="log-list" id="logList"></ul>
+          <form class="chat-form" id="chatForm">
+            <input type="text" id="chatInput" maxlength="120" placeholder="Nhập tin nhắn... (Enter để chat)">
+            <button type="submit" class="chat-send">Gửi</button>
+          </form>
+        </div>
+
+        <!-- Virtual Joystick (Mobile/Touch) -->
+        <div class="joystick interactive" id="joystick">
+          <div class="joystick-knob" id="joystickKnob"></div>
+        </div>
+
+        <!-- Mobile Right-Edge 2-Col Combat Pad (<=768px) -->
+        <div class="mb-combat-pad interactive" id="mbCombatPad">
+          <button type="button" class="mcp-btn mcp-primary" data-sk="0" title="Chiêu 1">
+            <i class="fa-solid fa-hand-fist" id="mbSk0Icon"></i>
+            <span class="mcp-key">1</span>
+            <span class="sk-cd-ov tabular" id="mbSk0Cd"></span>
+          </button>
+          <button type="button" class="mcp-btn" data-sk="2" title="Chiêu E">
+            <i class="fa-solid fa-dragon" id="mbSk2Icon"></i>
+            <span class="mcp-key">E</span>
+            <span class="sk-cd-ov tabular" id="mbSk2Cd"></span>
+          </button>
+          <button type="button" class="mcp-btn" data-sk="3" title="Chiêu R">
+            <i class="fa-solid fa-fire" id="mbSk3Icon"></i>
+            <span class="mcp-key">R</span>
+            <span class="sk-cd-ov tabular" id="mbSk3Cd"></span>
+          </button>
+          <button type="button" class="mcp-btn" data-sk="4" title="Tuyệt kỹ T">
+            <i class="fa-solid fa-bolt" id="mbSk4Icon"></i>
+            <span class="mcp-key">T</span>
+            <span class="sk-cd-ov tabular" id="mbSk4Cd"></span>
+          </button>
+          <button type="button" class="mcp-btn mcp-pot" id="mbBtnHp" title="Bình HP">
+            <img src="./assets/items/potion_hp.png" alt="HP">
+            <span class="mcp-cnt tabular" id="mbHpCnt">0</span>
+          </button>
+          <button type="button" class="mcp-btn mcp-pot" id="mbBtnMp" title="Bình MP">
+            <img src="./assets/items/potion_mp.png" alt="MP">
+            <span class="mcp-cnt tabular" id="mbMpCnt">0</span>
+          </button>
+          <button type="button" class="mcp-btn mcp-pot" id="mbBtnMount" title="Lên/Xuống ngựa">
+            <img src="./assets/items/horse_icon.png" alt="Ngựa">
+            <span class="mcp-key">M</span>
+          </button>
+          <button type="button" class="mcp-btn mcp-pot" id="mbBtnRecall" title="Về thành">
+            <img src="./assets/items/scroll_home.png" alt="Về thành">
+            <span class="mcp-sub">Về</span>
+          </button>
+          <button type="button" class="mcp-btn mcp-kc" id="mbBtnKc" title="Khinh Công">
+            <img src="./assets/items/khinh_cong.png" alt="Khinh Công">
+            <span class="mcp-sub tabular" id="mbKcCd">KC</span>
+          </button>
+          <button type="button" class="mcp-btn mcp-tk" id="mbBtnTk" title="Tống Kim">
+            <i class="fa-solid fa-flag"></i>
+            <span class="mcp-sub">TK</span>
+          </button>
+        </div>
+
+        <!-- Desktop Bottom Ornate Dock (>768px) -->
+        <div class="dk-dock interactive">
+          <div class="dk-dock-left">
+            <button type="button" class="dk-util" id="btnHpPot" title="Hồi Thiên Tái Tạo Đơn (Space)">
+              <img src="./assets/items/potion_hp.png" alt="HP"><span class="pot-cnt tabular" id="hpPotCnt">0</span>
+            </button>
+            <button type="button" class="dk-util" id="btnMpPot" title="Cửu Chuyển Hoàn Hồn Đơn (V)">
+              <img src="./assets/items/potion_mp.png" alt="MP"><span class="pot-cnt tabular" id="mpPotCnt">0</span>
+            </button>
+            <button type="button" class="dk-util" id="btnRecall" title="Thổ Địa Phù — Về Ba Lăng Huyện (B)">
+              <img src="./assets/items/scroll_home.png" alt="Về thành"><span class="pot-cnt">Về</span>
+            </button>
+            <div class="dk-skill-row" id="skillRow"></div>
+            <button type="button" class="dk-util" id="btnMount" title="Lên/Xuống ngựa (M)">
+              <img src="./assets/items/horse_icon.png" alt="Ngựa"><span class="pot-cnt">M</span>
+            </button>
+          </div>
+
+          <button type="button" class="dk-khinhcong" id="btnKhinhCong" title="Khinh Công (C / Shift)">
+            <span class="kc-key">C</span>
+            <img src="./assets/items/khinh_cong.png" alt="Khinh Công">
+            <span class="kc-lbl tabular" id="kcCdTxt">Khinh Công</span>
+          </button>
+
+          <nav class="dk-dock-right" id="hudMenu" aria-label="Menu chức năng">
+            <button type="button" class="dk-menu-btn" data-panel="char" title="Nhân vật (F3)"><i class="fa-solid fa-user-shield"></i><span>Nhân vật</span><span class="menu-dot hidden" id="dotChar"></span></button>
+            <button type="button" class="dk-menu-btn" data-panel="skills" title="Võ công (F5)"><i class="fa-solid fa-fire-flame-curved"></i><span>Võ công</span><span class="menu-dot hidden" id="dotSkill"></span></button>
+            <button type="button" class="dk-menu-btn" data-panel="inv" title="Hành trang (F4)"><i class="fa-solid fa-box-open"></i><span>Hành trang</span></button>
+            <button type="button" class="dk-menu-btn" data-panel="quests" title="Nhiệm vụ (F6)"><i class="fa-solid fa-scroll"></i><span>Nhiệm vụ</span><span class="menu-dot hidden" id="dotQuest"></span></button>
+            <button type="button" class="dk-menu-btn" data-panel="mount" title="Chiến mã"><i class="fa-solid fa-horse-head"></i><span>Chiến mã</span></button>
+            <button type="button" class="dk-menu-btn" data-panel="rank" title="Bảng Xếp Hạng"><img src="./assets/items/trophy.png" class="dk-menu-ic" alt=""><span>BXH</span></button>
+            <button type="button" class="dk-menu-btn" data-panel="settings" title="Cài đặt"><i class="fa-solid fa-gear"></i><span>Cài đặt</span></button>
+            <button type="button" class="dk-baovat-orb" id="btnBaoVat" title="Bảo Vật / Cửa Hàng">
+              <img src="./assets/items/bao_vat.png" alt="Bảo Vật">
+              <span>Bảo Vật</span>
+            </button>
+          </nav>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Zone 3: Lower Persistent Split-Screen Panel (<=768px) -->
+    <section id="mobileSplitPane" aria-label="Bảng thông tin nhanh"></section>
+
+    <!-- Mobile Zone 4: Fixed 5-Tab Bottom Bar (<=768px) -->
+    <nav id="mobileTabBar" aria-label="Điều hướng chính">
+      <button type="button" class="mtab active" data-mtab="giangho"><i class="fa-solid fa-comments"></i><span>Giang hồ</span></button>
+      <button type="button" class="mtab" data-mtab="char"><i class="fa-solid fa-user-shield"></i><span>Nhân vật</span><span class="menu-dot hidden" id="mdotChar"></span></button>
+      <button type="button" class="mtab" data-mtab="skills"><i class="fa-solid fa-fire-flame-curved"></i><span>Võ công</span><span class="menu-dot hidden" id="mdotSkill"></span></button>
+      <button type="button" class="mtab" data-mtab="inv"><i class="fa-solid fa-box-open"></i><span>Hành trang</span></button>
+      <button type="button" class="mtab" data-mtab="more"><i class="fa-solid fa-gear"></i><span>Khác</span><span class="menu-dot hidden" id="mdotMore"></span></button>
+    </nav>
+  </div>
+
+  <!-- Classic VLTK 2.0 Ngũ Hành Character Creation Screen -->
+  <div id="createScreen">
+    <div class="create-bg-glow" id="createGlow"></div>
+    <div class="create-layout">
+      <aside class="el-rail" id="createElRail" aria-label="Chọn hệ Ngũ Hành">
+        <div class="el-rail-title">Ngũ Hành</div>
+      </aside>
+      <main class="create-stage">
+        <header class="create-stage-head">
+          <div class="cs-badge" id="createElBadge">Hệ Hỏa</div>
+          <h1>Võ Lâm Truyền Kỳ 2.0</h1>
+          <p id="createElDesc">Chọn đại môn phái đại diện cho hệ Ngũ Hành của bạn để khai mở giang hồ.</p>
+        </header>
+        <div class="create-pair" id="createPair"></div>
+        <div class="create-sect-detail" id="createSectDetail"></div>
+      </main>
+    </div>
+    <div class="create-bottom-bar">
+      <div class="cb-name-group">
+        <label for="charNameInput">Tên Nhân Vật:</label>
+        <input id="charNameInput" type="text" maxlength="18" placeholder="Nhập tên..." value="Thiếu Hiệp">
+      </div>
+      <div class="cb-actions" id="createActions">
+        <button class="btn btn-gold" id="btnStartGame" type="button"><i class="fa-solid fa-check"></i> Xác Định</button>
+        <button class="btn hidden" id="btnContinueSave" type="button"><i class="fa-solid fa-rotate-right"></i> Tiếp Tục</button>
+        <a class="btn" href="./index.html"><i class="fa-solid fa-house"></i> Trang Chủ</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Classic VLTK 2.0 Double-Border Antique Bronze Modal -->
+  <div class="modal-backdrop hidden" id="modalBackdrop" role="dialog" aria-modal="true">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="modalTitle">Cửa sổ</h2>
+        <button class="modal-close" id="modalClose" type="button" aria-label="Đóng"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <!-- Classic VLTK Floating Dark-Emerald Item Tooltip -->
+  <div id="jxTooltip" class="jx-tooltip hidden" role="tooltip"></div>
+
+  <script src="./js/data.js"></script>
+  <script src="./js/audio.js"></script>
+  <script src="./js/renderer.js"></script>
+  <script src="./js/engine.js"></script>
+  <script src="./js/ui.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js').catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>

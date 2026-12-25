@@ -1,0 +1,25 @@
+{
+  "name": "Võ Lâm Truyền Kỳ 2.0 HTML",
+  "short_name": "VLTK 2.0",
+  "description": "Phiên bản web HTML5 Zero-Build tái hiện 10 đại môn phái, Ngũ Hành kích ẩn, Chiến trường Tống Kim, Cấm Địa và Boss Hoàng Kim.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0f0c0a",
+  "theme_color": "#1a120d",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
