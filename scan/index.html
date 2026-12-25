@@ -2534,6 +2534,20 @@ input[type="range"]::-moz-range-thumb {
           <div class="sep-line"></div>
           <div class="section-block">
             <div class="section-title">
+              <span>Cân thẳng nội dung</span>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnResetAngle">0°</button>
+            </div>
+            <button type="button" class="btn btn-secondary btn-full btn-sm" id="btnAutoDeskew">
+              <svg class="icon icon-sm"><use href="#i-wand"/></svg>Tự cân thẳng nội dung
+            </button>
+            <div class="slider-row">
+              <div class="slider-head"><span>Góc xoay tinh chỉnh</span><span class="slider-val" id="valFineAngle">0.0°</span></div>
+              <input type="range" id="rngFineAngle" min="-25" max="25" step="0.5" value="0">
+            </div>
+          </div>
+          <div class="sep-line"></div>
+          <div class="section-block">
+            <div class="section-title">
               <span>Tinh chỉnh thủ công</span>
               <button type="button" class="btn btn-ghost btn-sm" id="btnResetSliders">Đặt lại</button>
             </div>
@@ -3260,6 +3274,7 @@ const state = {
     tool: 'freehand',
     eyedropper: false
   },
+  isAdjustingAngle: false,
   mobileDrawerOpen: false
 };
 
@@ -3285,11 +3300,16 @@ function ensurePageCache(page) {
       rawPromise: null,
       orientedCanvas: null,
       orientedKey: '',
+      rawWarpedCanvas: null,
+      rawWarpedKey: '',
       warpedCanvas: null,
       warpedKey: '',
       enhancedCanvas: null,
       enhancedKey: '',
-      filterPreviewKey: ''
+      filterPreviewKey: '',
+      detectedQuads: null,
+      detectedQuadsKey: '',
+      detectedQuadIdx: 0
     };
     renderCache.set(page.id, c);
   }
@@ -3422,6 +3442,7 @@ function serializePage(p) {
     rotation: p.rotation,
     flipH: p.flipH,
     flipV: p.flipV,
+    fineAngle: Number(p.fineAngle) || 0,
     corners: p.corners.map(c => ({ x: c.x, y: c.y })),
     filter: p.filter,
     brightness: p.brightness,
@@ -3536,6 +3557,7 @@ function hydratePage(raw) {
     rotation: raw.rotation || 0,
     flipH: !!raw.flipH,
     flipV: !!raw.flipV,
+    fineAngle: Number(raw.fineAngle) || 0,
     corners: Array.isArray(raw.corners) && raw.corners.length === 4 ? raw.corners : DEFAULT_CORNERS(),
     filter: raw.filter || 'magic',
     brightness: Number(raw.brightness) || 0,
@@ -3803,20 +3825,56 @@ function hasValidQuadAngles(pts) {
   return true;
 }
 
-/* ==================== AUTO DOCUMENT CORNER DETECTION ==================== */
-function detectDocumentCorners(orientedCanvas) {
+/* ==================== AUTO DOCUMENT CORNER DETECTION (MULTI-PASS) ==================== */
+function quadAvgDist(a, b) {
+  let s = 0;
+  for (let i = 0; i < 4; i++) s += Math.hypot(a[i].x - b[i].x, a[i].y - b[i].y);
+  return s / 4;
+}
+
+function scoreQuadCandidate(ordered) {
+  const area = polyArea(ordered);
+  if (area < 0.12 || area > 0.985) return -1;
+  let borderTouch = 0;
+  for (let i = 0; i < 4; i++) {
+    const p = ordered[i];
+    if (p.x <= 0.02 || p.x >= 0.98 || p.y <= 0.02 || p.y >= 0.98) borderTouch++;
+  }
+  const factor = borderTouch === 0 ? 1.65 : (borderTouch === 1 ? 1.15 : (borderTouch === 2 ? 0.55 : 0.30));
+  return area * factor;
+}
+
+function dedupeAndSortQuads(list) {
+  const sorted = [...list].sort((a, b) => b.score - a.score);
+  const unique = [];
+  for (const cand of sorted) {
+    if (!unique.some(u => quadAvgDist(u.pts, cand.pts) < 0.06)) {
+      unique.push(cand);
+      if (unique.length >= 4) break;
+    }
+  }
+  return unique.map(u => u.pts);
+}
+
+function detectDocumentCandidates(orientedCanvas) {
   if (state.cvReady && window.cv && typeof window.cv.Mat === 'function') {
     try {
-      const found = detectCornersOpenCV(orientedCanvas);
-      if (found) return found;
+      const quads = detectCornerCandidatesOpenCV(orientedCanvas);
+      if (quads && quads.length > 0) return quads;
     } catch (err) {
       console.warn('OpenCV detect lỗi, chuyển sang JS dự phòng:', err);
     }
   }
-  return detectCornersJSFallback(orientedCanvas);
+  const fb = detectCornersJSFallback(orientedCanvas);
+  return fb ? [fb] : [];
 }
 
-function detectCornersOpenCV(sourceCanvas) {
+function detectDocumentCorners(orientedCanvas) {
+  const list = detectDocumentCandidates(orientedCanvas);
+  return list.length > 0 ? list[0] : DEFAULT_CORNERS();
+}
+
+function detectCornerCandidatesOpenCV(sourceCanvas) {
   const maxSide = 640;
   const sw = sourceCanvas.width;
   const sh = sourceCanvas.height;
@@ -3830,7 +3888,9 @@ function detectCornersOpenCV(sourceCanvas) {
   tmp.getContext('2d').drawImage(sourceCanvas, 0, 0, dw, dh);
   const imgArea = dw * dh;
 
-  const findBestQuad = (binaryMat, track) => {
+  const collected = [];
+
+  const collectQuads = (binaryMat, track, allowMinAreaRect = false) => {
     const contours = track(new cv.MatVector());
     const hierarchy = track(new cv.Mat());
     cv.findContours(binaryMat, contours, hierarchy, cv.RETR_LIST, cv.CHAIN_APPROX_SIMPLE);
@@ -3839,17 +3899,18 @@ function detectCornersOpenCV(sourceCanvas) {
     for (let i = 0; i < contours.size(); i++) {
       const cnt = contours.get(i);
       const area = cv.contourArea(cnt);
-      if (area >= imgArea * 0.10 && area <= imgArea * 0.985) {
+      if (area >= imgArea * 0.12 && area <= imgArea * 0.98) {
         candidates.push({ index: i, area });
       }
       cnt.delete();
     }
     candidates.sort((a, b) => b.area - a.area);
-    const top = candidates.slice(0, 14);
+    const top = candidates.slice(0, 12);
 
     for (const c of top) {
       const cnt = track(contours.get(c.index));
       const peri = cv.arcLength(cnt, true);
+      let matched = false;
       for (const epsFactor of [0.02, 0.03, 0.04, 0.05]) {
         const approx = track(new cv.Mat());
         cv.approxPolyDP(cnt, approx, epsFactor * peri, true);
@@ -3863,15 +3924,32 @@ function detectCornersOpenCV(sourceCanvas) {
           }
           const ordered = orderCorners(pts);
           if (hasValidQuadAngles(ordered)) {
-            return ordered;
+            const score = scoreQuadCandidate(ordered);
+            if (score > 0) {
+              collected.push({ pts: ordered, score });
+              matched = true;
+              break;
+            }
           }
         }
       }
+      if (!matched && allowMinAreaRect && c.area >= imgArea * 0.16 && c.area <= imgArea * 0.88) {
+        try {
+          const rrect = cv.minAreaRect(cnt);
+          const verts = cv.RotatedRect.points(rrect);
+          if (verts && verts.length === 4) {
+            const ordered = orderCorners(verts.map(v => ({ x: v.x / dw, y: v.y / dh })));
+            if (hasValidQuadAngles(ordered)) {
+              const score = scoreQuadCandidate(ordered) * 0.92;
+              if (score > 0) collected.push({ pts: ordered, score });
+            }
+          }
+        } catch (_) {}
+      }
     }
-    return null;
   };
 
-  return withCvMats((track) => {
+  withCvMats((track) => {
     const src = track(cv.imread(tmp));
     const gray = track(new cv.Mat());
     cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
@@ -3900,21 +3978,237 @@ function detectCornersOpenCV(sourceCanvas) {
     const k3 = track(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(3, 3)));
     const dilated = track(new cv.Mat());
     cv.dilate(edges, dilated, k3);
+    collectQuads(dilated, track, false);
 
-    const q1 = findBestQuad(dilated, track);
-    if (q1) return q1;
-
-    // Pass 2: Otsu bright document contour fallback
+    // Pass 2: Otsu bright document contour
     const otsu = track(new cv.Mat());
     cv.threshold(blurred, otsu, 0, 255, cv.THRESH_BINARY + cv.THRESH_OTSU);
     const otsuClosed = track(new cv.Mat());
     cv.morphologyEx(otsu, otsuClosed, cv.MORPH_CLOSE, k5);
+    collectQuads(otsuClosed, track, false);
 
-    const q2 = findBestQuad(otsuClosed, track);
-    if (q2) return q2;
-
-    return null;
+    // Pass 3: Inner printed content block (handles tilted card/document printed inside an A4 sheet)
+    const inv = track(new cv.Mat());
+    cv.adaptiveThreshold(blurred, inv, 255, cv.ADAPTIVE_THRESH_GAUSSIAN_C, cv.THRESH_BINARY_INV, 25, 10);
+    const opened = track(new cv.Mat());
+    cv.morphologyEx(inv, opened, cv.MORPH_OPEN, k3);
+    const k15 = track(cv.getStructuringElement(cv.MORPH_RECT, new cv.Size(15, 15)));
+    const contentClosed = track(new cv.Mat());
+    cv.morphologyEx(opened, contentClosed, cv.MORPH_CLOSE, k15);
+    const contentDilated = track(new cv.Mat());
+    cv.dilate(contentClosed, contentDilated, k5);
+    collectQuads(contentDilated, track, true);
   });
+
+  return dedupeAndSortQuads(collected);
+}
+
+/* ==================== AUTO CONTENT DESKEW (HOUGHLINESP + PROJECTION PROFILE) ==================== */
+function detectContentSkewAngle(canvas) {
+  if (!canvas || canvas.width < 60 || canvas.height < 60) return 0;
+  if (state.cvReady && window.cv && typeof window.cv.Mat === 'function') {
+    try {
+      const houghAngle = detectSkewOpenCVHough(canvas);
+      if (houghAngle !== null && Number.isFinite(houghAngle)) {
+        return clamp(houghAngle, -22, 22);
+      }
+    } catch (err) {
+      console.warn('Hough deskew lỗi, dùng projection profile:', err);
+    }
+  }
+  try {
+    return clamp(detectSkewProjectionJS(canvas), -20, 20);
+  } catch (err) {
+    console.warn('Projection deskew lỗi:', err);
+    return 0;
+  }
+}
+
+function detectSkewOpenCVHough(canvas) {
+  // Crop inner 88% so outer frame borders don't bias angle toward 0 deg
+  const mx = Math.round(canvas.width * 0.06);
+  const my = Math.round(canvas.height * 0.06);
+  const cw = Math.max(40, canvas.width - mx * 2);
+  const ch = Math.max(40, canvas.height - my * 2);
+  const scale = Math.min(1, 640 / Math.max(cw, ch));
+  const dw = Math.max(40, Math.round(cw * scale));
+  const dh = Math.max(40, Math.round(ch * scale));
+
+  const tmp = document.createElement('canvas');
+  tmp.width = dw;
+  tmp.height = dh;
+  tmp.getContext('2d').drawImage(canvas, mx, my, cw, ch, 0, 0, dw, dh);
+
+  return withCvMats((track) => {
+    const src = track(cv.imread(tmp));
+    const gray = track(new cv.Mat());
+    cv.cvtColor(src, gray, cv.COLOR_RGBA2GRAY);
+    const blur = track(new cv.Mat());
+    cv.GaussianBlur(gray, blur, new cv.Size(3, 3), 0);
+    const edges = track(new cv.Mat());
+    cv.Canny(blur, edges, 45, 130);
+
+    const lines = track(new cv.Mat());
+    const minLen = Math.max(32, Math.round(Math.min(dw, dh) * 0.10));
+    cv.HoughLinesP(edges, lines, 1, Math.PI / 180, 36, minLen, 14);
+    if (lines.rows < 3) return null;
+
+    // Histogram in 0.5-deg bins covering [-22, +22] => 89 bins
+    const bins = new Float64Array(89);
+    let totalW = 0;
+    for (let i = 0; i < lines.rows; i++) {
+      let x1 = lines.data32S[i * 4];
+      let y1 = lines.data32S[i * 4 + 1];
+      let x2 = lines.data32S[i * 4 + 2];
+      let y2 = lines.data32S[i * 4 + 3];
+      let dx = x2 - x1;
+      let dy = y2 - y1;
+      if (dx < 0) { dx = -dx; dy = -dy; }
+      const len = Math.hypot(dx, dy);
+      if (len < minLen) continue;
+      const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+      let skew = null;
+      if (Math.abs(deg) <= 22) {
+        skew = deg;
+      } else if (Math.abs(deg) >= 68) {
+        // Vertical line leaning left on clockwise-tilted page => deg ~ -83 => +7
+        skew = deg > 0 ? deg - 90 : deg + 90;
+      }
+      if (skew !== null && Math.abs(skew) <= 22) {
+        const b = clamp(Math.round((skew + 22) * 2), 0, 88);
+        const w = len * len;
+        bins[b] += w;
+        totalW += w;
+      }
+    }
+    if (totalW <= 0) return null;
+
+    // Smooth histogram with [0.25, 0.5, 0.25] kernel
+    let bestBin = 44, bestVal = -1, sumVal = 0;
+    for (let i = 0; i < 89; i++) {
+      const v = (bins[Math.max(0, i - 1)] * 0.25) + (bins[i] * 0.5) + (bins[Math.min(88, i + 1)] * 0.25);
+      sumVal += v;
+      if (v > bestVal) { bestVal = v; bestBin = i; }
+    }
+    const avgVal = sumVal / 89;
+    if (bestVal < avgVal * 1.8) return null;
+    return bestBin * 0.5 - 22;
+  });
+}
+
+function detectSkewProjectionJS(canvas) {
+  const mx = Math.round(canvas.width * 0.07);
+  const my = Math.round(canvas.height * 0.07);
+  const cw = Math.max(40, canvas.width - mx * 2);
+  const ch = Math.max(40, canvas.height - my * 2);
+  const dw = 220;
+  const dh = Math.max(60, Math.round((ch * dw) / cw));
+
+  const tmp = document.createElement('canvas');
+  tmp.width = dw;
+  tmp.height = dh;
+  const tctx = tmp.getContext('2d', { willReadFrequently: true });
+  tctx.drawImage(canvas, mx, my, cw, ch, 0, 0, dw, dh);
+  const data = tctx.getImageData(0, 0, dw, dh).data;
+
+  const gray = new Uint8Array(dw * dh);
+  let sum = 0;
+  for (let i = 0; i < dw * dh; i++) {
+    const o = i * 4;
+    const g = (data[o] * 77 + data[o + 1] * 150 + data[o + 2] * 29) >> 8;
+    gray[i] = g;
+    sum += g;
+  }
+  const thr = (sum / (dw * dh)) * 0.84;
+
+  // Store dark-ink pixel coordinates (subsampled by 2 for instant speed)
+  const ptsX = [];
+  const ptsY = [];
+  const cx = dw / 2, cy = dh / 2;
+  for (let y = 0; y < dh; y += 2) {
+    for (let x = 0; x < dw; x += 2) {
+      if (gray[y * dw + x] < thr) {
+        ptsX.push(x - cx);
+        ptsY.push(y - cy);
+      }
+    }
+  }
+  if (ptsX.length < 40) return 0;
+
+  const scoreRot = (rotDeg) => {
+    const rad = (rotDeg * Math.PI) / 180;
+    const sin = Math.sin(rad);
+    const cos = Math.cos(rad);
+    const pad = Math.ceil(Math.hypot(dw, dh) / 2) + 4;
+    const hist = new Uint16Array(pad * 2);
+    for (let i = 0; i < ptsX.length; i++) {
+      const ry = Math.round(ptsX[i] * sin + ptsY[i] * cos) + pad;
+      if (ry >= 0 && ry < hist.length) hist[ry]++;
+    }
+    let s = 0;
+    for (let i = 0; i < hist.length; i++) s += hist[i] * hist[i];
+    return s;
+  };
+
+  let bestRot = 0, bestScore = -1;
+  for (let a = -16; a <= 16; a += 1) {
+    const sc = scoreRot(a);
+    if (sc > bestScore) { bestScore = sc; bestRot = a; }
+  }
+  const coarse = bestRot;
+  for (let a = coarse - 1; a <= coarse + 1; a += 0.25) {
+    const sc = scoreRot(a);
+    if (sc > bestScore) { bestScore = sc; bestRot = a; }
+  }
+  // If rotating by bestRot aligns lines horizontally, content skew is -bestRot
+  return -bestRot;
+}
+
+function sampleEdgeFillColor(canvas) {
+  const w = canvas.width, h = canvas.height;
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  const rArr = [], gArr = [], bArr = [];
+  const step = Math.max(4, Math.floor(Math.max(w, h) / 40));
+  const grab = (x, y) => {
+    const d = ctx.getImageData(clamp(x, 0, w - 1), clamp(y, 0, h - 1), 1, 1).data;
+    rArr.push(d[0]); gArr.push(d[1]); bArr.push(d[2]);
+  };
+  for (let x = 0; x < w; x += step) { grab(x, 2); grab(x, h - 3); }
+  for (let y = 0; y < h; y += step) { grab(2, y); grab(w - 3, y); }
+  rArr.sort((a, b) => a - b);
+  gArr.sort((a, b) => a - b);
+  bArr.sort((a, b) => a - b);
+  const mid = rArr.length >> 1;
+  const r = rArr[mid] ?? 255, g = gArr[mid] ?? 255, b = bArr[mid] ?? 255;
+  const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+  return lum > 205 ? '#FFFFFF' : `rgb(${r},${g},${b})`;
+}
+
+function applyFineRotation(srcCanvas, angleDeg) {
+  if (!angleDeg || Math.abs(angleDeg) < 0.2) return srcCanvas;
+  const sw = srcCanvas.width;
+  const sh = srcCanvas.height;
+  const rad = (angleDeg * Math.PI) / 180;
+  const absCos = Math.abs(Math.cos(rad));
+  const absSin = Math.abs(Math.sin(rad));
+  let dw = Math.ceil(sw * absCos + sh * absSin);
+  let dh = Math.ceil(sw * absSin + sh * absCos);
+  const scale = Math.min(1, MAX_WARP_DIM / Math.max(dw, dh));
+  dw = Math.max(64, Math.round(dw * scale));
+  dh = Math.max(64, Math.round(dh * scale));
+
+  const out = document.createElement('canvas');
+  out.width = dw;
+  out.height = dh;
+  const ctx = out.getContext('2d');
+  ctx.fillStyle = sampleEdgeFillColor(srcCanvas);
+  ctx.fillRect(0, 0, dw, dh);
+  ctx.translate(dw / 2, dh / 2);
+  ctx.rotate(rad);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(srcCanvas, (-sw * scale) / 2, (-sh * scale) / 2, sw * scale, sh * scale);
+  return out;
 }
 
 function detectCornersJSFallback(sourceCanvas) {
@@ -4593,9 +4887,20 @@ async function ensurePageImages(page, needEnhanced = true) {
 
   if (!needEnhanced) return cache;
 
-  const warpedKey = `${orientedKey}|${page.corners.map(c => `${c.x.toFixed(4)},${c.y.toFixed(4)}`).join(';')}`;
+  const rawWarpedKey = `${orientedKey}|${page.corners.map(c => `${c.x.toFixed(4)},${c.y.toFixed(4)}`).join(';')}`;
+  if (!cache.rawWarpedCanvas || cache.rawWarpedKey !== rawWarpedKey) {
+    cache.rawWarpedCanvas = warpPerspective(cache.orientedCanvas, page.corners);
+    cache.rawWarpedKey = rawWarpedKey;
+    cache.warpedCanvas = null;
+    cache.warpedKey = '';
+  }
+
+  const fineAng = Number(page.fineAngle) || 0;
+  const warpedKey = `${rawWarpedKey}|${fineAng.toFixed(2)}`;
   if (!cache.warpedCanvas || cache.warpedKey !== warpedKey) {
-    cache.warpedCanvas = warpPerspective(cache.orientedCanvas, page.corners);
+    cache.warpedCanvas = Math.abs(fineAng) >= 0.2
+      ? applyFineRotation(cache.rawWarpedCanvas, fineAng)
+      : cache.rawWarpedCanvas;
     cache.warpedKey = warpedKey;
     cache.enhancedCanvas = null;
     cache.enhancedKey = '';
@@ -4976,17 +5281,19 @@ async function renderMainCanvas() {
     return;
   }
 
-  const pad = window.innerWidth <= 960 ? 20 : 42;
-  const fabShown = window.innerWidth <= 960 && getEl('mobileCropFab')?.classList.contains('visible');
-  const bottomPad = window.innerWidth <= 960 ? (fabShown ? 108 : 58) : 66;
+  const isMob = window.innerWidth <= 960;
+  const pad = isMob ? 18 : 42;
+  const topPad = isMob ? 46 : 42;
+  const fabShown = isMob && getEl('mobileCropFab')?.classList.contains('visible');
+  const bottomPad = isMob ? (fabShown ? 148 : 66) : 66;
   const availW = Math.max(100, cw - pad * 2);
-  const availH = Math.max(100, ch - pad - bottomPad);
+  const availH = Math.max(100, ch - topPad - bottomPad);
   const baseScale = Math.min(availW / srcCanvas.width, availH / srcCanvas.height);
   const scale = baseScale * state.zoom;
   const drawW = srcCanvas.width * scale;
   const drawH = srcCanvas.height * scale;
   const drawX = (cw - drawW) / 2 + state.panX;
-  const drawY = (ch - bottomPad + pad * 0.2 - drawH) / 2 + state.panY;
+  const drawY = topPad + (availH - drawH) / 2 + state.panY;
 
   viewRect = { x: drawX, y: drawY, w: drawW, h: drawH, srcW: srcCanvas.width, srcH: srcCanvas.height, scale };
 
@@ -5017,6 +5324,20 @@ async function renderMainCanvas() {
     }
     drawSignaturesOnContext(mainCtx, page, drawW, drawH, state.selectedSigIndex, false);
     drawWatermarkOnContext(mainCtx, page.watermark, drawW, drawH);
+
+    // Subtle straightness alignment grid while dragging fine angle slider
+    if (state.isAdjustingAngle) {
+      mainCtx.save();
+      mainCtx.strokeStyle = 'rgba(13, 148, 136, 0.58)';
+      mainCtx.lineWidth = 1;
+      for (let g = 1; g < 6; g++) {
+        const gy = (drawH * g) / 6;
+        const gx = (drawW * g) / 6;
+        mainCtx.beginPath(); mainCtx.moveTo(0, gy); mainCtx.lineTo(drawW, gy); mainCtx.stroke();
+        mainCtx.beginPath(); mainCtx.moveTo(gx, 0); mainCtx.lineTo(gx, drawH); mainCtx.stroke();
+      }
+      mainCtx.restore();
+    }
     mainCtx.restore();
 
     // Draw selected signature transform box & handles in screen space
@@ -5828,10 +6149,13 @@ function syncInspectorToPage() {
     return;
   }
 
-  // Filter
+  // Filter & Deskew
   document.querySelectorAll('#filterGrid .filter-card').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.filter === page.filter);
   });
+  const fa = Number(page.fineAngle) || 0;
+  getEl('rngFineAngle').value = fa;
+  getEl('valFineAngle').textContent = `${fa > 0 ? '+' : ''}${fa.toFixed(1)}°`;
   getEl('rngBrightness').value = page.brightness;
   getEl('valBrightness').textContent = page.brightness;
   getEl('rngContrast').value = page.contrast;
@@ -5945,8 +6269,11 @@ async function addPageFromDataUrl(dataUrl, opts = {}) {
 
   if (opts.autoDetect !== false && !opts.fullCorners) {
     try {
-      const detected = detectDocumentCorners(cache.orientedCanvas);
-      if (detected) page.corners = detected;
+      const quads = detectDocumentCandidates(cache.orientedCanvas);
+      cache.detectedQuads = quads;
+      cache.detectedQuadsKey = '0_0_0';
+      cache.detectedQuadIdx = 0;
+      if (quads.length > 0) page.corners = quads[0].map(p => ({ ...p }));
     } catch (e) {
       console.warn('Auto-detect bỏ qua:', e);
     }
@@ -7516,17 +7843,27 @@ function bindEvents() {
     scheduleRender();
   });
 
-  // Crop controls
+  // Crop controls (cycles candidate quads: inner content / outer sheet)
   getEl('btnAutoDetect').addEventListener('click', async () => {
     const page = getActivePage();
     if (!page) return;
     const cache = await ensurePageImages(page, false);
-    const detected = detectDocumentCorners(cache.orientedCanvas);
-    if (detected) {
-      page.corners = detected;
+    if (!cache.detectedQuads || cache.detectedQuadsKey !== cache.orientedKey) {
+      cache.detectedQuads = detectDocumentCandidates(cache.orientedCanvas);
+      cache.detectedQuadsKey = cache.orientedKey;
+      cache.detectedQuadIdx = 0;
+    } else if (cache.detectedQuads.length > 1) {
+      cache.detectedQuadIdx = (cache.detectedQuadIdx + 1) % cache.detectedQuads.length;
+    }
+    const quads = cache.detectedQuads || [];
+    if (quads.length > 0) {
+      page.corners = quads[cache.detectedQuadIdx].map(p => ({ ...p }));
       scheduleSave();
       scheduleRender();
-      showToast(state.cvReady ? 'Đã tự động nhận diện viền (OpenCV)' : 'Đã ước lượng viền (JS dự phòng)', 'ok', 2200);
+      const label = quads.length > 1
+        ? `Khung ${cache.detectedQuadIdx + 1}/${quads.length} (bấm lại để đổi)`
+        : (state.cvReady ? 'Đã tự nhận diện viền (OpenCV)' : 'Đã ước lượng viền (JS dự phòng)');
+      showToast(label, 'ok', 2400);
     } else {
       showToast('Chưa tìm rõ viền giấy, hãy kéo 4 góc thủ công', 'warn');
     }
@@ -7541,16 +7878,91 @@ function bindEvents() {
   getEl('btnApplyCrop').addEventListener('click', async () => {
     const page = getActivePage();
     if (!page) return;
-    showLoading('Đang cắt phẳng phối cảnh...', 'Vui lòng chờ trong giây lát', null);
+    showLoading('Đang cắt phẳng & cân thẳng...', 'Tự động căn ngang nội dung tài liệu', null);
     try {
+      const cache = await ensurePageImages(page, false);
+      const rawWarped = warpPerspective(cache.orientedCanvas, page.corners);
+      cache.rawWarpedCanvas = rawWarped;
+      cache.rawWarpedKey = `${cache.orientedKey}|${page.corners.map(c => `${c.x.toFixed(4)},${c.y.toFixed(4)}`).join(';')}`;
+      const skew = detectContentSkewAngle(rawWarped);
+      if (Math.abs(skew) >= 0.8 && Math.abs(skew) <= 20) {
+        page.fineAngle = Math.round(-skew * 2) / 2;
+      } else {
+        page.fineAngle = 0;
+      }
+      cache.warpedCanvas = null;
+      cache.warpedKey = '';
       await ensurePageImages(page, true);
       await regenerateThumbnail(page);
+      syncInspectorToPage();
       setActiveTab('filter', false);
       scheduleSave();
-      showToast('Đã cắt phẳng trang tài liệu', 'ok', 2000);
+      if (Math.abs(page.fineAngle) >= 0.5) {
+        const sign = page.fineAngle > 0 ? '+' : '';
+        showToast(`Đã cắt phẳng & tự cân thẳng (${sign}${page.fineAngle.toFixed(1)}°)`, 'ok', 2600);
+      } else {
+        showToast('Đã cắt phẳng trang tài liệu', 'ok', 2000);
+      }
     } finally {
       hideLoading();
     }
+  });
+
+  // Deskew / Fine Angle controls
+  getEl('btnAutoDeskew').addEventListener('click', async () => {
+    const page = getActivePage();
+    if (!page) return;
+    showLoading('Đang đo độ nghiêng...', 'Phân tích hướng dòng chữ & khung viền', null);
+    try {
+      const cache = await ensurePageImages(page, true);
+      const base = cache.rawWarpedCanvas || cache.warpedCanvas;
+      const skew = detectContentSkewAngle(base);
+      if (Math.abs(skew) >= 0.5 && Math.abs(skew) <= 22) {
+        page.fineAngle = Math.round(-skew * 2) / 2;
+        syncInspectorToPage();
+        await ensurePageImages(page, true);
+        scheduleThumbUpdate(page);
+        scheduleSave();
+        scheduleRender();
+        showToast(`Đã tự cân thẳng nội dung (${page.fineAngle > 0 ? '+' : ''}${page.fineAngle.toFixed(1)}°)`, 'ok', 2400);
+      } else {
+        page.fineAngle = 0;
+        syncInspectorToPage();
+        scheduleThumbUpdate(page);
+        scheduleSave();
+        scheduleRender();
+        showToast('Nội dung trang đã tương đối thẳng', 'info', 2000);
+      }
+    } finally {
+      hideLoading();
+    }
+  });
+
+  getEl('btnResetAngle').addEventListener('click', () => {
+    const page = getActivePage();
+    if (!page) return;
+    page.fineAngle = 0;
+    syncInspectorToPage();
+    scheduleThumbUpdate(page);
+    scheduleSave();
+    scheduleRender();
+  });
+
+  const angleSlider = getEl('rngFineAngle');
+  angleSlider.addEventListener('pointerdown', () => { state.isAdjustingAngle = true; scheduleRender(); });
+  angleSlider.addEventListener('pointerup', () => { state.isAdjustingAngle = false; scheduleRender(); });
+  angleSlider.addEventListener('pointercancel', () => { state.isAdjustingAngle = false; scheduleRender(); });
+  angleSlider.addEventListener('change', () => { state.isAdjustingAngle = false; scheduleRender(); });
+  angleSlider.addEventListener('input', (e) => {
+    const v = parseFloat(e.target.value) || 0;
+    getEl('valFineAngle').textContent = `${v > 0 ? '+' : ''}${v.toFixed(1)}°`;
+    const page = getActivePage();
+    if (!page) return;
+    page.fineAngle = v;
+    state.isAdjustingAngle = true;
+    scheduleRender();
+    scheduleThumbUpdate(page);
+    scheduleSave();
   });
 
   // Filter controls
