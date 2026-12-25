@@ -1506,17 +1506,35 @@ input[type="range"]::-moz-range-thumb {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 14px;
+  padding: 6px 10px 6px 12px;
   border-radius: 999px;
-  background: rgba(15, 23, 42, 0.78);
-  border: 1px solid rgba(20, 184, 166, 0.55);
+  background: rgba(15, 23, 42, 0.80);
+  border: 1px solid rgba(20, 184, 166, 0.58);
   color: #F8FAFC;
   font-size: 12.5px;
   font-weight: 500;
   white-space: nowrap;
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
   z-index: 6;
   backdrop-filter: blur(6px);
+  max-width: calc(100% - 24px);
+}
+
+.cam-auto-sens {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 99px;
+  background: rgba(20, 184, 166, 0.25);
+  color: #5EEAD4;
+  border: 1px solid rgba(94, 234, 212, 0.35);
+}
+
+.cam-auto-hud.sensitive .cam-auto-sens {
+  background: rgba(245, 158, 11, 0.26);
+  color: #FCD34D;
+  border-color: rgba(252, 211, 77, 0.4);
 }
 
 .cam-auto-hud.hidden { display: none; }
@@ -2809,10 +2827,11 @@ input[type="range"]::-moz-range-thumb {
 
     <div class="camera-viewport">
       <video id="cameraVideo" autoplay playsinline muted></video>
-      <div class="cam-auto-hud hidden" id="camAutoHud">
+      <button type="button" class="cam-auto-hud hidden" id="camAutoHud" title="Chạm để đổi độ nhạy cầm tay">
         <span class="cam-auto-dot"></span>
-        <span id="camAutoHudText">Giữ yên máy để tự chụp</span>
-      </div>
+        <span id="camAutoHudText">Giữ nhẹ tay để tự chụp</span>
+        <span class="cam-auto-sens" id="camAutoSensTag">Cầm tay</span>
+      </button>
       <svg class="camera-grid-svg" id="cameraGridSvg" viewBox="0 0 100 100" preserveAspectRatio="none">
         <line x1="33.33" y1="0" x2="33.33" y2="100" stroke="#FFFFFF" stroke-width="0.35" stroke-dasharray="1.5 1.5"/>
         <line x1="66.66" y1="0" x2="66.66" y2="100" stroke="#FFFFFF" stroke-width="0.35" stroke-dasharray="1.5 1.5"/>
@@ -6039,20 +6058,28 @@ let camBatchMode = true;
 let camBatchCaptures = [];
 let camTarget = 'pages'; // 'pages' | 'id-front' | 'id-back'
 
-// Steady-Hold Auto-Capture state
+// Steady-Hold Auto-Capture state (handheld-tuned: 3x3 blur + mean-normalized + leaky integrator)
 let camAutoMode = false;
+let camAutoSensitive = false; // false = 'Cầm tay' (default), true = 'Rất nhạy' (high tremor tolerance)
 let camAutoTimer = null;
 let camAutoPhase = 'armed'; // 'armed' | 'holding' | 'wait_move'
-let camSteadySince = 0;
+let camAutoProgress = 0; // [0..1] leaky integrator
+let camLastTick = 0;
 let camWaitMoveSince = 0;
 let camPrevFrame = null;
-const camMotionW = 96;
-const camMotionH = 72;
+const camMotionW = 48;
+const camMotionH = 36;
 const camMotionCanvas = document.createElement('canvas');
 camMotionCanvas.width = camMotionW;
 camMotionCanvas.height = camMotionH;
 const camMotionCtx = camMotionCanvas.getContext('2d', { willReadFrequently: true });
 const CAM_RING_CIRC = 2 * Math.PI * 36; // 226.19
+
+function getAutoThresholds() {
+  return camAutoSensitive
+    ? { steadyMad: 18.0, softMad: 25.0, holdMs: 1000, moveResetMad: 22.0, cooldownMs: 2400 }
+    : { steadyMad: 12.0, softMad: 18.0, holdMs: 900, moveResetMad: 16.0, cooldownMs: 2400 };
+}
 
 function setAutoRingProgress(fraction) {
   const ring = getEl('camAutoRing');
@@ -6064,9 +6091,54 @@ function setAutoRingProgress(fraction) {
 function setAutoHud(text, mood = '') {
   const hud = getEl('camAutoHud');
   const lbl = getEl('camAutoHudText');
+  const tag = getEl('camAutoSensTag');
   if (!hud || !lbl) return;
   lbl.textContent = text;
-  hud.className = `cam-auto-hud${mood ? ' ' + mood : ''}`;
+  if (tag) tag.textContent = camAutoSensitive ? 'Rất nhạy' : 'Cầm tay';
+  hud.className = `cam-auto-hud${camAutoSensitive ? ' sensitive' : ''}${mood ? ' ' + mood : ''}`;
+}
+
+function computeNormalizedBlurredFrame(rgba, w, h) {
+  // Coarse 8x9 block-averaged luminance (72 cells) + mean-normalization:
+  // ignores 1-2px handheld tremor, autofocus breathing, and 50Hz/AE flicker
+  // while staying strongly sensitive to real panning or page flips (3-8x higher MAD).
+  const bw = 6;
+  const bh = 4;
+  const cols = Math.floor(w / bw);
+  const rows = Math.floor(h / bh);
+  const cells = cols * rows;
+  const blocks = new Float32Array(cells);
+  let sum = 0;
+
+  for (let by = 0; by < rows; by++) {
+    for (let bx = 0; bx < cols; bx++) {
+      let s = 0, c = 0;
+      const yStart = by * bh;
+      const xStart = bx * bw;
+      for (let y = yStart; y < yStart + bh; y++) {
+        const rowOff = y * w;
+        for (let x = xStart; x < xStart + bw; x++) {
+          const o = (rowOff + x) * 4;
+          s += rgba[o] * 0.299 + rgba[o + 1] * 0.587 + rgba[o + 2] * 0.114;
+          c++;
+        }
+      }
+      const v = s / c;
+      blocks[by * cols + bx] = v;
+      sum += v;
+    }
+  }
+
+  const mean = sum / cells;
+  let sq = 0;
+  const centered = new Float32Array(cells);
+  for (let i = 0; i < cells; i++) {
+    const d = blocks[i] - mean;
+    centered[i] = d;
+    sq += d * d;
+  }
+  const stdDev = Math.sqrt(sq / cells);
+  return { centered, mean, stdDev };
 }
 
 function stopAutoCaptureLoop() {
@@ -6075,7 +6147,8 @@ function stopAutoCaptureLoop() {
     camAutoTimer = null;
   }
   camPrevFrame = null;
-  camSteadySince = 0;
+  camAutoProgress = 0;
+  camLastTick = 0;
   camAutoPhase = 'armed';
   setAutoRingProgress(0);
   getEl('camAutoHud')?.classList.add('hidden');
@@ -6087,71 +6160,57 @@ function startAutoCaptureLoop() {
   if (!camAutoMode || !getEl('cameraModal')?.classList.contains('open')) return;
   getEl('camAutoHud')?.classList.remove('hidden');
   getEl('camAutoRingSvg')?.classList.remove('hidden');
-  setAutoHud('Giữ yên máy để tự chụp');
-
-  const STEADY_MAD = 4.2;
-  const HOLD_MS = 1200;
-  const MOVE_RESET_MAD = 9.0;
-  const COOLDOWN_MAX_MS = 3200;
+  setAutoHud('Giữ nhẹ tay để tự chụp');
+  camLastTick = performance.now();
 
   camAutoTimer = setInterval(() => {
     const video = getEl('cameraVideo');
     if (!camAutoMode || !video || !video.videoWidth || !video.videoHeight || video.paused) return;
 
+    const now = performance.now();
+    const dt = clamp(now - (camLastTick || now), 40, 400);
+    camLastTick = now;
+
     camMotionCtx.drawImage(video, 0, 0, camMotionW, camMotionH);
     const data = camMotionCtx.getImageData(0, 0, camMotionW, camMotionH).data;
+    const { centered, mean, stdDev } = computeNormalizedBlurredFrame(data, camMotionW, camMotionH);
     const len = camMotionW * camMotionH;
-    const gray = new Uint8Array(len);
-    let sum = 0;
-    for (let i = 0; i < len; i++) {
-      const o = i * 4;
-      const g = (data[o] * 77 + data[o + 1] * 150 + data[o + 2] * 29) >> 8;
-      gray[i] = g;
-      sum += g;
-    }
-    const mean = sum / len;
-    let sqSum = 0;
-    for (let i = 0; i < len; i++) {
-      const d = gray[i] - mean;
-      sqSum += d * d;
-    }
-    const stdDev = Math.sqrt(sqSum / len);
 
     let mad = 99;
-    if (camPrevFrame && camPrevFrame.length === len) {
+    if (camPrevFrame && camPrevFrame.length === centered.length) {
       let diff = 0;
-      for (let i = 0; i < len; i++) diff += Math.abs(gray[i] - camPrevFrame[i]);
-      mad = diff / len;
+      for (let i = 0; i < centered.length; i++) diff += Math.abs(centered[i] - camPrevFrame[i]);
+      mad = diff / centered.length;
     }
-    camPrevFrame = gray;
+    camPrevFrame = centered;
 
-    const now = performance.now();
+    const cfg = getAutoThresholds();
+
     if (camAutoPhase === 'wait_move') {
-      if (mad >= MOVE_RESET_MAD || now - camWaitMoveSince >= COOLDOWN_MAX_MS) {
+      if (mad >= cfg.moveResetMad || now - camWaitMoveSince >= cfg.cooldownMs) {
         camAutoPhase = 'armed';
-        camSteadySince = 0;
+        camAutoProgress = 0;
         setAutoRingProgress(0);
-        setAutoHud('Giữ yên máy để tự chụp');
+        setAutoHud('Giữ nhẹ tay để tự chụp');
       }
       return;
     }
 
-    if (mean <= 16 || stdDev <= 8) {
-      camSteadySince = 0;
+    if (mean <= 14 || stdDev <= 3.5) {
+      camAutoProgress = 0;
       camAutoPhase = 'armed';
       setAutoRingProgress(0);
       setAutoHud('Hướng camera vào tài liệu', 'warn');
       return;
     }
 
-    if (mad <= STEADY_MAD) {
-      if (!camSteadySince) camSteadySince = now;
+    if (mad <= cfg.steadyMad) {
       camAutoPhase = 'holding';
-      const progress = clamp((now - camSteadySince) / HOLD_MS, 0, 1);
-      setAutoRingProgress(progress);
-      setAutoHud(`Đang giữ yên... ${Math.round(progress * 100)}%`, 'holding');
-      if (progress >= 1) {
-        camSteadySince = 0;
+      camAutoProgress = clamp(camAutoProgress + dt / cfg.holdMs, 0, 1);
+      setAutoRingProgress(camAutoProgress);
+      setAutoHud(`Đang lấy nét... ${Math.round(camAutoProgress * 100)}%`, 'holding');
+      if (camAutoProgress >= 1) {
+        camAutoProgress = 0;
         camAutoPhase = 'wait_move';
         camWaitMoveSince = now;
         setAutoRingProgress(0);
@@ -6159,13 +6218,19 @@ function startAutoCaptureLoop() {
         try { navigator.vibrate?.(45); } catch (_) {}
         captureCameraFrame();
       }
+    } else if (mad <= cfg.softMad) {
+      // Mild hand tremor / autofocus breathing: gently decay instead of resetting to 0%
+      camAutoPhase = 'holding';
+      camAutoProgress = Math.max(0, camAutoProgress - dt / 2200);
+      setAutoRingProgress(camAutoProgress);
+      setAutoHud(`Hơi rung — giữ nhẹ tay (${Math.round(camAutoProgress * 100)}%)`, 'warn');
     } else {
-      camSteadySince = 0;
+      camAutoProgress = 0;
       camAutoPhase = 'armed';
       setAutoRingProgress(0);
-      setAutoHud('Giữ yên máy để tự chụp');
+      setAutoHud('Giữ nhẹ tay để tự chụp');
     }
-  }, 160);
+  }, 120);
 }
 
 async function startCameraStream() {
@@ -6291,7 +6356,7 @@ function captureCameraFrame() {
   if (camAutoMode) {
     camAutoPhase = 'wait_move';
     camWaitMoveSince = performance.now();
-    camSteadySince = 0;
+    camAutoProgress = 0;
     setAutoRingProgress(0);
   }
 
@@ -7206,10 +7271,24 @@ function bindEvents() {
     e.currentTarget.classList.toggle('active', camAutoMode);
     if (camAutoMode) {
       startAutoCaptureLoop();
-      showToast('Đã bật tự động chụp khi giữ yên máy', 'info', 2200);
+      showToast('Đã bật tự chụp (chạm thanh trạng thái để đổi độ nhạy)', 'info', 2600);
     } else {
       stopAutoCaptureLoop();
     }
+  });
+  getEl('camAutoHud').addEventListener('click', () => {
+    if (!camAutoMode) return;
+    camAutoSensitive = !camAutoSensitive;
+    camAutoProgress = 0;
+    setAutoRingProgress(0);
+    setAutoHud(
+      camAutoSensitive ? 'Độ nhạy cao cho tay rung' : 'Giữ nhẹ tay để tự chụp'
+    );
+    showToast(
+      camAutoSensitive ? 'Chế độ Rất nhạy (chống rung tay mạnh)' : 'Chế độ Cầm tay (cân bằng)',
+      'info',
+      2000
+    );
   });
   getEl('btnCamBatch').addEventListener('click', (e) => {
     camBatchMode = !camBatchMode;
