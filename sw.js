@@ -1,5 +1,5 @@
 /* ZENG HUB PRO — Self-contained Folder Service Worker (scope: /zenghub/) */
-const ZENG_CACHE = 'zenghub-pro-v3';
+const ZENG_CACHE = 'zenghub-pro-v4';
 const ZENG_PRECACHE = [
   './',
   './index.html',

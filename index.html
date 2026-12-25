@@ -1233,7 +1233,7 @@
             </div>
             <div>
               <h2 class="font-extrabold text-base sm:text-lg leading-tight">Tính Tổng Thông Minh Z-Excel Pro</h2>
-              <p class="text-xs text-emerald-100 mt-0.5">Tự động lưu · Hỗ trợ biểu thức, viết tắt (50k, 1.5tr) &amp; xuất CSV chuẩn Excel</p>
+              <p class="text-xs text-emerald-100 mt-0.5">Tự động lưu · Hỗ trợ cộng nhanh, biểu thức (12*5, 100+25) &amp; xuất CSV chuẩn Excel</p>
             </div>
           </div>
 
@@ -1245,7 +1245,7 @@
               <i class="fa-solid fa-file-csv"></i> Xuất CSV
             </button>
             <button type="button" onclick="openPrintableReceipt()" class="px-3 py-1.5 bg-white/15 hover:bg-white/25 rounded-xl font-bold text-xs text-white transition flex items-center gap-1.5">
-              <i class="fa-solid fa-print"></i> In Phiếu
+              <i class="fa-solid fa-print"></i> In Bảng
             </button>
             <button type="button" onclick="resetExcelCalculator()" class="px-3 py-1.5 bg-rose-600 hover:bg-rose-500 rounded-xl font-bold text-xs text-white transition flex items-center gap-1.5">
               <i class="fa-solid fa-rotate-right"></i> Làm mới
@@ -1256,16 +1256,16 @@
         <!-- KPI Summary -->
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <div class="hub-card rounded-2xl p-3.5">
-            <span class="text-[11px] hub-muted font-semibold">Tổng tiền hiện tại</span>
-            <p id="kpiTotalSum" class="text-lg sm:text-xl font-extrabold font-mono tabular-nums text-emerald-500 mt-1">0 ₫</p>
+            <span class="text-[11px] hub-muted font-semibold">Tổng hiện tại</span>
+            <p id="kpiTotalSum" class="text-lg sm:text-xl font-extrabold font-mono tabular-nums text-emerald-500 mt-1">0</p>
           </div>
           <div class="hub-card rounded-2xl p-3.5">
-            <span class="text-[11px] hub-muted font-semibold">Số mục đã nhập</span>
+            <span class="text-[11px] hub-muted font-semibold">Số dòng đã nhập</span>
             <p id="kpiRowCount" class="text-lg sm:text-xl font-extrabold font-mono tabular-nums mt-1" style="color: var(--indigo);">0</p>
           </div>
           <div class="hub-card rounded-2xl p-3.5">
-            <span class="text-[11px] hub-muted font-semibold">Trung bình mỗi mục</span>
-            <p id="kpiAverage" class="text-lg sm:text-xl font-extrabold font-mono tabular-nums text-amber-500 mt-1">0 ₫</p>
+            <span class="text-[11px] hub-muted font-semibold">Trung bình</span>
+            <p id="kpiAverage" class="text-lg sm:text-xl font-extrabold font-mono tabular-nums text-amber-500 mt-1">0</p>
           </div>
           <div class="hub-card rounded-2xl p-3.5">
             <span class="text-[11px] hub-muted font-semibold">Lớn nhất / Nhỏ nhất</span>
@@ -1280,11 +1280,11 @@
             <div class="hub-elevated px-4 py-3 border-b hub-border flex flex-wrap justify-between items-center gap-2">
               <div class="flex items-center gap-2">
                 <h3 class="font-bold text-xs sm:text-sm hub-text">Bảng Nhập Dữ Liệu</h3>
-                <span class="text-[10px] hub-muted hidden sm:inline">Gõ <code class="font-mono">50k</code>, <code class="font-mono">1.5tr</code> hoặc <code class="font-mono">50000*3</code></span>
+                <span class="text-[10px] hub-muted hidden sm:inline">Gõ số hoặc biểu thức như <code class="font-mono">12*5</code>, <code class="font-mono">100+25</code></span>
               </div>
               <div class="flex items-center gap-2">
                 <span class="text-[11px] hub-muted font-bold">Tổng:</span>
-                <span id="excelCurrentTotal" class="font-mono font-black tabular-nums text-emerald-500 text-base sm:text-lg hub-input px-3 py-0.5 rounded-xl">0 ₫</span>
+                <span id="excelCurrentTotal" class="font-mono font-black tabular-nums text-emerald-500 text-base sm:text-lg hub-input px-3 py-0.5 rounded-xl">0</span>
               </div>
             </div>
 
@@ -1293,8 +1293,8 @@
                 <thead class="hub-elevated sticky top-0 text-[11px] hub-muted font-bold z-10 border-b hub-border">
                   <tr>
                     <th class="py-2.5 px-2 w-10 text-center">#</th>
-                    <th class="py-2.5 px-2">Nội dung / Ghi chú</th>
-                    <th class="py-2.5 px-2 w-40 sm:w-48">Số tiền / Biểu thức</th>
+                    <th class="py-2.5 px-2">Ghi chú</th>
+                    <th class="py-2.5 px-2 w-40 sm:w-48">Giá trị / Biểu thức</th>
                     <th class="py-2.5 px-2 w-10 text-center">Xóa</th>
                   </tr>
                 </thead>
@@ -1336,11 +1336,11 @@
           </button>
           <div id="excelMobileKeypadPanel" class="hidden hub-card rounded-3xl p-3 space-y-2">
           <div class="grid grid-cols-5 gap-1.5">
-            <button type="button" onclick="pressMobilePreset(10000)" class="hub-btn py-2 font-bold rounded-xl text-[11px]">+10K</button>
-            <button type="button" onclick="pressMobilePreset(50000)" class="hub-btn py-2 font-bold rounded-xl text-[11px]">+50K</button>
-            <button type="button" onclick="pressMobilePreset(100000)" class="hub-btn py-2 font-bold rounded-xl text-[11px]">+100K</button>
-            <button type="button" onclick="pressMobilePreset(500000)" class="hub-btn py-2 font-bold rounded-xl text-[11px]">+500K</button>
-            <button type="button" onclick="pressMobilePreset(1000000)" class="hub-btn py-2 font-bold rounded-xl text-[11px]">+1Tr</button>
+            <button type="button" onclick="pressMobilePreset(1)" class="hub-btn py-2 font-bold rounded-xl text-[11px]">+1</button>
+            <button type="button" onclick="pressMobilePreset(5)" class="hub-btn py-2 font-bold rounded-xl text-[11px]">+5</button>
+            <button type="button" onclick="pressMobilePreset(10)" class="hub-btn py-2 font-bold rounded-xl text-[11px]">+10</button>
+            <button type="button" onclick="pressMobilePreset(50)" class="hub-btn py-2 font-bold rounded-xl text-[11px]">+50</button>
+            <button type="button" onclick="pressMobilePreset(100)" class="hub-btn py-2 font-bold rounded-xl text-[11px]">+100</button>
           </div>
           <div class="grid grid-cols-4 gap-1.5">
             <button type="button" onclick="pressMobileKey('7')" class="hub-btn py-2.5 font-bold text-base rounded-xl">7</button>
@@ -1931,7 +1931,7 @@
       </div>
       <div class="px-5 py-3 hub-elevated border-b hub-border flex justify-between items-center">
         <span class="text-xs font-bold hub-muted uppercase tracking-wide">Tổng cộng tất cả</span>
-        <span id="modalGrandTotal" class="text-xl font-black font-mono tabular-nums text-emerald-500">0 ₫</span>
+        <span id="modalGrandTotal" class="text-xl font-black font-mono tabular-nums text-emerald-500">0</span>
       </div>
       <div id="modalBreakdownList" class="flex-1 overflow-y-auto p-4 space-y-2"></div>
       <div class="p-3.5 border-t hub-border flex justify-end gap-2">
@@ -1942,23 +1942,22 @@
   </div>
 
   <!-- ======================================================= -->
-  <!-- MODAL: PRINTABLE RECEIPT / PHIẾU TÍNH TIỀN -->
+  <!-- MODAL: PRINTABLE SUMMARY / BẢNG TỔNG HỢP SỐ LIỆU -->
   <!-- ======================================================= -->
   <div id="receiptModal" class="fixed inset-0 hub-modal-backdrop z-50 flex items-center justify-center p-4 opacity-0 pointer-events-none transition-opacity duration-200" onclick="if(event.target===this) closeReceiptModal()">
     <div class="bg-white rounded-3xl shadow-2xl w-full max-w-md max-h-[90vh] flex flex-col overflow-hidden text-slate-900">
       <div id="printableReceiptArea" class="p-6 space-y-4 overflow-y-auto flex-1 font-mono text-xs">
         <div class="text-center border-b-2 border-dashed border-slate-300 pb-3">
-          <h2 class="text-lg font-black tracking-tight uppercase text-slate-900 font-sans">PHIẾU TÍNH TIỀN / CHI TIÊU</h2>
+          <h2 class="text-lg font-black tracking-tight uppercase text-slate-900 font-sans">BẢNG TỔNG HỢP SỐ LIỆU</h2>
           <p class="text-[11px] text-slate-500 font-sans">Hệ thống Z-Excel Pro · ZENG HUB PRO</p>
           <p id="receiptTimestamp" class="text-[10px] text-slate-400 mt-1">--/--/---- --:--</p>
         </div>
         <div id="receiptItemsList" class="space-y-1.5 divide-y divide-slate-100"></div>
         <div class="border-t-2 border-dashed border-slate-300 pt-3 flex justify-between items-center font-black text-sm text-slate-900">
           <span>TỔNG CỘNG:</span>
-          <span id="receiptGrandTotal" class="text-base tabular-nums text-emerald-700">0 ₫</span>
+          <span id="receiptGrandTotal" class="text-base tabular-nums text-emerald-700">0</span>
         </div>
-        <p id="receiptGrandTotalWords" class="text-[11px] text-slate-600 italic font-sans"></p>
-        <div class="text-center text-[10px] text-slate-400 pt-3 font-sans">Cảm ơn bạn đã sử dụng ZENG HUB PRO</div>
+        <div class="text-center text-[10px] text-slate-400 pt-3 font-sans">ZENG HUB PRO</div>
       </div>
       <div class="p-3 bg-slate-100 border-t flex gap-2">
         <button type="button" onclick="window.print()" class="flex-1 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs rounded-xl transition flex items-center justify-center gap-1.5">
@@ -4622,7 +4621,7 @@
 
 
     // ====================================================
-    // 4. SMART EXCEL CALCULATOR PRO (Persisted, Shorthand, UTF-8 BOM CSV)
+    // 4. SMART EXCEL CALCULATOR PRO (Pure Number Summing, Expressions, UTF-8 BOM CSV)
     // ====================================================
     let excelRows = [{ note: '', val: '' }];
     let excelSplitHistories = [];
@@ -4645,18 +4644,14 @@
 
     function parseExcelValue(raw) {
       if (typeof raw === 'number') return isFinite(raw) ? raw : NaN;
-      let str = String(raw == null ? '' : raw).trim().toLowerCase();
+      let str = String(raw == null ? '' : raw).trim();
       if (!str) return NaN;
-      // Convert Vietnamese currency shorthand: 50k -> 50000, 1.5tr -> 1500000, 2m -> 2000000, 1ty -> 1000000000
       str = str.replace(/,/g, '.').replace(/\s+/g, '');
-      str = str.replace(/(\d+(?:\.\d+)?)(ty|tỷ|b)/g, (_, n) => String(parseFloat(n) * 1e9));
-      str = str.replace(/(\d+(?:\.\d+)?)(tr|m)/g, (_, n) => String(parseFloat(n) * 1e6));
-      str = str.replace(/(\d+(?:\.\d+)?)(k|ng)/g, (_, n) => String(parseFloat(n) * 1e3));
       str = str.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
       if (/^[0-9+\-*/().]+$/.test(str)) {
         try {
           const res = Function(`"use strict"; return (${str});`)();
-          if (typeof res === 'number' && isFinite(res)) return Math.round(res * 100) / 100;
+          if (typeof res === 'number' && isFinite(res)) return Math.round(res * 10000) / 10000;
         } catch {}
       }
       const num = parseFloat(str);
@@ -4669,16 +4664,16 @@
       if (!excelRows.length) excelRows = [{ note: '', val: '' }];
       tbody.innerHTML = excelRows.map((row, idx) => {
         const parsed = parseExcelValue(row.val);
-        const isFormula = String(row.val || '').trim() && /[+\-*/kKmMtT]/.test(String(row.val));
+        const isFormula = String(row.val || '').trim() && /[+\-*/]/.test(String(row.val));
         return `
           <tr class="hub-hover transition">
             <td class="py-2 px-2 text-center text-xs font-mono font-bold hub-muted border-r hub-border">${idx + 1}</td>
             <td class="py-1.5 px-2 border-r hub-border">
-              <input type="text" value="${escapeHtml(row.note || '')}" placeholder="Nội dung (VD: Tiền điện)…" oninput="updateExcelRowNote(${idx}, this.value)" class="w-full bg-transparent hub-text text-xs px-2 py-1.5 focus:outline-none rounded-lg" style="background: transparent;">
+              <input type="text" value="${escapeHtml(row.note || '')}" placeholder="Ghi chú (tùy chọn)…" oninput="updateExcelRowNote(${idx}, this.value)" class="w-full bg-transparent hub-text text-xs px-2 py-1.5 focus:outline-none rounded-lg" style="background: transparent;">
             </td>
             <td class="py-1.5 px-2">
-              <input type="text" inputmode="${isExcelMobileKeypadOpen ? 'none' : 'text'}" value="${escapeHtml(row.val !== undefined && row.val !== null ? String(row.val) : '')}" placeholder="0 hoặc 50k*3…" oninput="updateExcelRowVal(${idx}, this.value)" onfocus="setActiveExcelInput(this)" onkeydown="handleExcelInputKeydown(event, ${idx})" class="excel-value-input hub-input w-full text-emerald-500 font-mono font-bold text-xs sm:text-sm rounded-xl px-3 py-1.5">
-              <div id="excelPreview-${idx}" class="text-[10px] font-mono tabular-nums hub-muted px-1 mt-0.5 ${isFormula && !isNaN(parsed) ? '' : 'hidden'}">= ${!isNaN(parsed) ? formatExcelNumber(parsed) : ''} ₫</div>
+              <input type="text" inputmode="${isExcelMobileKeypadOpen ? 'none' : 'text'}" value="${escapeHtml(row.val !== undefined && row.val !== null ? String(row.val) : '')}" placeholder="Nhập số hoặc 12*5…" oninput="updateExcelRowVal(${idx}, this.value)" onfocus="setActiveExcelInput(this)" onkeydown="handleExcelInputKeydown(event, ${idx})" class="excel-value-input hub-input w-full text-emerald-500 font-mono font-bold text-xs sm:text-sm rounded-xl px-3 py-1.5">
+              <div id="excelPreview-${idx}" class="text-[10px] font-mono tabular-nums hub-muted px-1 mt-0.5 ${isFormula && !isNaN(parsed) ? '' : 'hidden'}">= ${!isNaN(parsed) ? formatExcelNumber(parsed) : ''}</div>
             </td>
             <td class="py-2 px-2 text-center">
               <button type="button" onclick="removeExcelRow(${idx})" class="hub-btn-ghost hover:text-rose-500 p-1.5 rounded-lg" title="Xóa dòng">
@@ -4719,10 +4714,10 @@
       saveExcelState();
       const prev = document.getElementById(`excelPreview-${idx}`);
       const parsed = parseExcelValue(val);
-      const isFormula = String(val || '').trim() && /[+\-*/kKmMtT]/.test(String(val));
+      const isFormula = String(val || '').trim() && /[+\-*/]/.test(String(val));
       if (prev) {
         if (isFormula && !isNaN(parsed)) {
-          prev.textContent = `= ${formatExcelNumber(parsed)} ₫`;
+          prev.textContent = `= ${formatExcelNumber(parsed)}`;
           prev.classList.remove('hidden');
         } else {
           prev.classList.add('hidden');
@@ -4764,10 +4759,10 @@
       const max = count ? Math.max(...numbers) : 0;
       const min = count ? Math.min(...numbers) : 0;
 
-      document.getElementById('excelCurrentTotal').textContent = `${formatExcelNumber(sum)} ₫`;
-      document.getElementById('kpiTotalSum').textContent = `${formatExcelNumber(sum)} ₫`;
+      document.getElementById('excelCurrentTotal').textContent = formatExcelNumber(sum);
+      document.getElementById('kpiTotalSum').textContent = formatExcelNumber(sum);
       document.getElementById('kpiRowCount').textContent = String(count);
-      document.getElementById('kpiAverage').textContent = `${formatExcelNumber(Math.round(avg))} ₫`;
+      document.getElementById('kpiAverage').textContent = formatExcelNumber(Math.round(avg * 10000) / 10000);
       document.getElementById('kpiMinMax').textContent = `Max: ${formatExcelNumber(max)} | Min: ${formatExcelNumber(min)}`;
       return sum;
     }
@@ -4775,7 +4770,7 @@
     function splitExcelGroup() {
       const validItems = excelRows.map(r => ({ note: (r.note || '').trim(), val: parseExcelValue(r.val) })).filter(x => !isNaN(x.val) && x.val !== 0);
       if (!validItems.length) {
-        showToast('Chưa có số tiền hợp lệ để chia nhóm!', 'warning');
+        showToast('Chưa có giá trị hợp lệ để chia nhóm!', 'warning');
         return;
       }
       const total = validItems.reduce((a, b) => a + b.val, 0);
@@ -4791,7 +4786,7 @@
       saveExcelState();
       renderExcelTable();
       renderExcelHistory();
-      showToast(`Đã tách nhóm: ${formatExcelNumber(total)} ₫`, 'success');
+      showToast(`Đã tách nhóm: ${formatExcelNumber(total)}`, 'success');
     }
 
     function renameExcelGroup(idx, title) {
@@ -4835,7 +4830,7 @@
         <div class="hub-elevated rounded-2xl p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <input type="text" value="${escapeHtml(g.title || ('Nhóm #' + (idx + 1)))}" onchange="renameExcelGroup(${idx}, this.value)" class="bg-transparent font-bold text-xs hub-text focus:outline-none border-b border-transparent focus:border-emerald-500 min-w-0 flex-1">
-            <span class="font-mono font-black tabular-nums text-emerald-500 text-xs">${formatExcelNumber(g.total)} ₫</span>
+            <span class="font-mono font-black tabular-nums text-emerald-500 text-xs">${formatExcelNumber(g.total)}</span>
           </div>
           <div class="flex items-center justify-between text-[10px] hub-muted">
             <span>${g.count} mục · ${escapeHtml(g.time)}</span>
@@ -4853,14 +4848,14 @@
       if (currentSum !== 0) groups.unshift({ title: 'Bảng hiện tại (chưa tách)', total: currentSum, count: excelRows.filter(r => !isNaN(parseExcelValue(r.val))).length });
       if (!groups.length) { showToast('Không có dữ liệu để gộp!', 'warning'); return; }
       const grandTotal = groups.reduce((a, b) => a + b.total, 0);
-      document.getElementById('modalGrandTotal').textContent = `${formatExcelNumber(grandTotal)} ₫`;
+      document.getElementById('modalGrandTotal').textContent = formatExcelNumber(grandTotal);
       document.getElementById('modalBreakdownList').innerHTML = groups.map((g, i) => `
         <div class="hub-elevated rounded-xl p-3 flex items-center justify-between text-xs">
           <div>
             <div class="font-bold hub-text">${i + 1}. ${escapeHtml(g.title)}</div>
             <div class="text-[10px] hub-muted">${g.count} mục</div>
           </div>
-          <span class="font-mono font-black tabular-nums text-emerald-500">${formatExcelNumber(g.total)} ₫</span>
+          <span class="font-mono font-black tabular-nums text-emerald-500">${formatExcelNumber(g.total)}</span>
         </div>`).join('');
       document.getElementById('excelMergeModal').classList.remove('opacity-0', 'pointer-events-none');
     }
@@ -4870,10 +4865,10 @@
     function copyMergedSummary() {
       const lines = ['=== TỔNG HỢP Z-EXCEL PRO ==='];
       let grand = 0;
-      excelSplitHistories.forEach((g, i) => { lines.push(`${i + 1}. ${g.title}: ${formatExcelNumber(g.total)} ₫`); grand += g.total; });
+      excelSplitHistories.forEach((g, i) => { lines.push(`${i + 1}. ${g.title}: ${formatExcelNumber(g.total)}`); grand += g.total; });
       const cur = calculateExcelTotal();
-      if (cur !== 0) { lines.push(`Bảng hiện tại: ${formatExcelNumber(cur)} ₫`); grand += cur; }
-      lines.push(`TỔNG CỘNG: ${formatExcelNumber(grand)} ₫`);
+      if (cur !== 0) { lines.push(`Bảng hiện tại: ${formatExcelNumber(cur)}`); grand += cur; }
+      lines.push(`TỔNG CỘNG: ${formatExcelNumber(grand)}`);
       navigator.clipboard?.writeText(lines.join('\n')).then(() => showToast('Đã sao chép bảng tổng hợp!', 'success'));
     }
     function copyExcelSummaryText() {
@@ -4881,10 +4876,10 @@
       if (!items.length) { showToast('Bảng chưa có dữ liệu!', 'warning'); return; }
       const sum = items.reduce((a, b) => a + b.val, 0);
       const text = [
-        'BẢNG TÍNH Z-EXCEL PRO',
-        ...items.map((x, i) => `${i + 1}. ${x.note}: ${formatExcelNumber(x.val)} ₫`),
+        'BẢNG TÍNH TỔNG Z-EXCEL PRO',
+        ...items.map((x, i) => `${i + 1}. ${x.note}: ${formatExcelNumber(x.val)}`),
         `-------------------`,
-        `TỔNG CỘNG: ${formatExcelNumber(sum)} ₫ (${numberToVietnameseWords(Math.round(sum))})`
+        `TỔNG CỘNG: ${formatExcelNumber(sum)}`
       ].join('\n');
       navigator.clipboard?.writeText(text).then(() => showToast('Đã sao chép tóm tắt bảng tính!', 'success'));
     }
@@ -4901,7 +4896,7 @@
 
     // Export CSV with UTF-8 BOM so Microsoft Excel reads Vietnamese perfectly
     function exportExcelToCSV() {
-      const rows = [['STT', 'Nhóm', 'Ghi chú', 'Số tiền (VNĐ)']];
+      const rows = [['STT', 'Nhóm', 'Ghi chú', 'Giá trị']];
       let stt = 1;
       excelSplitHistories.forEach(g => {
         (g.items || []).forEach(it => rows.push([stt++, g.title, it.note || '', it.val]));
@@ -4935,10 +4930,9 @@
       document.getElementById('receiptItemsList').innerHTML = items.map(it => `
         <div class="flex justify-between items-center py-1.5 gap-3">
           <span class="text-slate-700 font-sans truncate">${escapeHtml(it.label)}</span>
-          <span class="font-bold text-slate-900 tabular-nums whitespace-nowrap">${formatExcelNumber(it.val)} ₫</span>
+          <span class="font-bold text-slate-900 tabular-nums whitespace-nowrap">${formatExcelNumber(it.val)}</span>
         </div>`).join('');
-      document.getElementById('receiptGrandTotal').textContent = `${formatExcelNumber(total)} ₫`;
-      document.getElementById('receiptGrandTotalWords').textContent = `Bằng chữ: ${numberToVietnameseWords(Math.round(total))}`;
+      document.getElementById('receiptGrandTotal').textContent = formatExcelNumber(total);
       document.getElementById('receiptModal').classList.remove('opacity-0', 'pointer-events-none');
     }
     function closeReceiptModal() {
@@ -4983,7 +4977,7 @@
     }
     function formatExcelNumber(num) {
       if (isNaN(num)) return '0';
-      return new Intl.NumberFormat('vi-VN').format(num);
+      return new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 4 }).format(num);
     }
 
     // ====================================================
