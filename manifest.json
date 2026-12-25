@@ -1,0 +1,65 @@
+{
+  "id": "./",
+  "name": "ZENG HUB PRO — Cổng Tiện Ích Đa Năng",
+  "short_name": "ZENG HUB",
+  "description": "Nghe nhạc YouTube, Chat trực tuyến, Đọc sách Voice TTS, Tính tổng Z-Excel, VietQR & Nông Trại 3D",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#0c1018",
+  "theme_color": "#0c1018",
+  "orientation": "any",
+  "lang": "vi",
+  "categories": ["utilities", "entertainment", "productivity"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Nghe Nhạc & Video",
+      "short_name": "Nhạc",
+      "description": "Mở trình phát nhạc YouTube & EQ 5 băng tần",
+      "url": "./?tab=music",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Phòng Chat Online",
+      "short_name": "Chat",
+      "description": "Mở phòng trò chuyện AuraChat MQTT",
+      "url": "./?tab=chat",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Tính Tổng Z-Excel",
+      "short_name": "Z-Excel",
+      "description": "Mở bảng tính nhanh & chia nhóm Z-Excel",
+      "url": "./?tab=calculator",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "Nông Trại 3D",
+      "short_name": "Nông trại",
+      "description": "Mở Nông Trại Vui Vẻ 3D WebGL",
+      "url": "./?tab=farm",
+      "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}

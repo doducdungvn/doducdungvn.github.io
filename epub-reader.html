@@ -3,22 +3,17 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="no-referrer">
   <title>EPUB VoiceReader™ - Trình Đọc Sách Nói Đa Định Dạng 🎧</title>
-  <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;1,300;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
-  <!-- JSZip (for EPUB/MOBI compression) -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  <!-- PDF.js -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.min.js"></script>
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
-
-  
   <style>
+    
     :root {
       --spotify-green: #1DB954;
       --spotify-green-hover: #1ed760;
@@ -233,25 +228,32 @@
       }
     }
     
+  
   </style>
 </head>
-<body class="h-screen flex flex-col justify-between select-none">
+<body class="bg-[#0f0f0f] text-neutral-300 font-sans h-screen flex flex-col overflow-hidden select-none">
+  
 
   <!-- Top Navigation Header -->
   <header class="h-16 border-b border-neutral-800 bg-[#0c0c0c] px-4 md:px-6 flex items-center justify-between z-10 shrink-0">
     <div class="flex items-center gap-3">
+      <!-- Back button to return to main page/utilities -->
+      <button onclick="goBackFromUtility()" class="epub-back-btn px-3 py-1.5 bg-neutral-800 text-white rounded-lg hover:bg-neutral-700 font-bold text-xs flex items-center gap-1 shrink-0 z-30" style="border:1px solid #444; cursor:pointer;">
+        &#11013; Quay l&#7841;i
+      </button>
+
       <!-- Mobile left menu button -->
-      <button onclick="toggleMobileSidebar('left')" class="md:hidden p-1.5 rounded-lg hover:bg-neutral-800 text-neutral-400">
+      <button onclick="toggleEpubMobileSidebar('left')" class="md:hidden p-1.5 rounded-lg hover:bg-neutral-800 text-neutral-400 shrink-0">
         <i data-lucide="menu" class="w-5 h-5"></i>
       </button>
       
-      <div class="flex items-center gap-2">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-lg shadow-emerald-950/20">
+      <div class="flex items-center gap-2 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-green-600 flex items-center justify-center shadow-lg shadow-emerald-950/20 shrink-0">
           <i data-lucide="headphones" class="w-5 h-5 text-white"></i>
         </div>
         <div class="hidden sm:block">
           <h1 class="text-base font-bold tracking-tight">EPUB VoiceReader<span class="text-emerald-500 text-xs">™</span></h1>
-          <p class="text-[10px] text-neutral-500 font-medium uppercase tracking-wider">Sách Nói Đa Định Dạng</p>
+          <p class="text-[10px] text-neutral-500 font-medium uppercase tracking-wider">S&#225;ch N&#243;i &#270;a &#270;&#7883;nh D&#7841;ng</p>
         </div>
       </div>
     </div>
@@ -281,14 +283,14 @@
       </div>
       
       <!-- Mobile right settings button -->
-      <button onclick="toggleMobileSidebar('right')" class="md:hidden p-1.5 rounded-lg hover:bg-neutral-800 text-neutral-400">
+      <button onclick="toggleEpubMobileSidebar('right')" class="md:hidden p-1.5 rounded-lg hover:bg-neutral-800 text-neutral-400">
         <i data-lucide="settings" class="w-5 h-5"></i>
       </button>
     </div>
   </header>
 
   <!-- Mobile Backdrop Overlay -->
-  <div id="sidebarBackdrop" onclick="toggleMobileSidebar('backdrop')" class="fixed inset-0 bg-black/60 z-30 hidden transition-opacity duration-300"></div>
+  <div id="sidebarBackdrop" onclick="toggleEpubMobileSidebar('backdrop')" class="fixed inset-0 bg-black/60 z-30 hidden transition-opacity duration-300"></div>
 
   <!-- Main Grid Workspace -->
   <main class="flex-1 flex overflow-hidden relative">
@@ -299,7 +301,7 @@
       <!-- Mobile sidebar header -->
       <div class="md:hidden flex items-center justify-between px-4 py-3 border-b border-neutral-800 shrink-0 bg-neutral-950/20">
         <span class="text-xs font-bold text-neutral-400 uppercase tracking-wider">Thư viện & Mục lục</span>
-        <button onclick="toggleMobileSidebar('left', true)" class="p-1 rounded bg-neutral-900 text-neutral-400 hover:text-white border border-neutral-800 transition-colors">
+        <button onclick="toggleEpubMobileSidebar('left', true)" class="p-1 rounded bg-neutral-900 text-neutral-400 hover:text-white border border-neutral-800 transition-colors">
           <i data-lucide="x" class="w-3.5 h-3.5"></i>
         </button>
       </div>
@@ -393,6 +395,17 @@
           </button>
         </div>
 
+        <!-- Upper Chapter Navigation Buttons -->
+        <div class="flex items-center gap-2 hidden" id="upperChapterNav">
+          <button onclick="goToPrevChapter()" id="btnPrevChapterUpper" class="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-md flex items-center gap-1 font-bold text-xs" style="background: #262626; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; font-weight: bold; cursor: pointer;">
+            &#11013; Ch&#432;&#417;ng tr&#432;&#7899;c
+          </button>
+          <span id="chapterIndicatorUpper" class="text-xs font-semibold text-neutral-500" style="color: gray;">Ch&#432;&#417;ng --/--</span>
+          <button onclick="goToNextChapter()" id="btnNextChapterUpper" class="px-3 py-1.5 bg-neutral-800 hover:bg-neutral-700 text-white rounded-md flex items-center gap-1 font-bold text-xs" style="background: #262626; color: #fff; border: none; border-radius: 6px; padding: 6px 12px; font-weight: bold; cursor: pointer;">
+            Ch&#432;&#417;ng sau &#10145;
+          </button>
+        </div>
+
         <div class="flex items-center gap-2 md:gap-3">
           <button onclick="toggleFontSerif(true)" id="btnFontSerif" class="px-2.5 py-1 rounded border border-neutral-700/30 hover:bg-black/10 transition-all font-serif">Serif</button>
           <button onclick="toggleFontSerif(false)" id="btnFontSans" class="px-2.5 py-1 rounded bg-neutral-800/80 text-white font-sans">Sans</button>
@@ -427,7 +440,7 @@
       <!-- Mobile sidebar header -->
       <div class="md:hidden flex items-center justify-between px-4 py-3 border-b border-neutral-800 shrink-0 bg-neutral-950/20">
         <span class="text-xs font-bold text-neutral-400 uppercase tracking-wider">Cấu hình đọc & Giọng nói</span>
-        <button onclick="toggleMobileSidebar('right', true)" class="p-1 rounded bg-neutral-900 text-neutral-400 hover:text-white border border-neutral-800 transition-colors">
+        <button onclick="toggleEpubMobileSidebar('right', true)" class="p-1 rounded bg-neutral-900 text-neutral-400 hover:text-white border border-neutral-800 transition-colors">
           <i data-lucide="x" class="w-3.5 h-3.5"></i>
         </button>
       </div>
@@ -443,18 +456,17 @@
               <!-- Voice selection -->
               <div class="flex flex-col gap-1.5">
                 <label class="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Chọn giọng đọc</label>
-                <select id="voiceSelect" class="w-full bg-[#181818] border border-neutral-800 text-xs font-semibold rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500 text-neutral-200">
-                  <option value="">Đang tìm giọng nói...</option>
+                <select id="voiceSelect" onchange="onVoiceSelectionChanged()" class="w-full bg-[#181818] border border-neutral-800 text-xs font-semibold rounded-lg px-3 py-2 focus:outline-none focus:border-emerald-500 text-neutral-200">
+                  <option value="online_ngochuyen" selected>⭐ Ngọc Huyền (Nữ Miền Bắc - Miễn Phí)</option>
+                  <option value="online_hoaimy">⭐ Hoài My (Nữ Chuẩn - Miễn Phí)</option>
                 </select>
-                <p class="text-[9px] text-neutral-500 leading-tight">Ưu tiên giọng đọc của <strong>Google</strong> hoặc <strong>Natural</strong> trên Edge để có trải nghiệm đọc sách hay nhất.</p>
+                <p class="text-[9px] text-neutral-500 leading-tight">Mặc định sử dụng giọng <strong>Ngọc Huyền</strong> chuẩn tiếng Việt, đọc mượt mà và hoàn toàn miễn phí.</p>
               </div>
               
-              <!-- Warning if Vietnamese voice is missing -->
-              <div id="viVoiceAlert" class="hidden p-3 bg-red-950/40 border border-red-900/60 rounded-xl text-[11px] text-red-200 leading-relaxed">
-                <div class="font-bold flex items-center gap-1 mb-1 text-red-400">
-                  <i data-lucide="alert-circle" class="w-3.5 h-3.5 shrink-0"></i> Không tìm thấy giọng Tiếng Việt!
-                </div>
-                Vui lòng xem hướng dẫn bên dưới để bật giọng nói tiếng Việt.
+              <!-- Voice status badge -->
+              <div id="voiceStatusBadge" class="p-2.5 bg-emerald-950/40 border border-emerald-800/50 rounded-xl text-[11px] text-emerald-300 flex items-center gap-2">
+                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                <span>Giọng đọc: <strong id="currentVoiceNameDisplay">Ngọc Huyền (Nữ Miền Bắc)</strong></span>
               </div>
 
               <!-- Speed range -->
@@ -463,7 +475,7 @@
                   <span>Tốc độ đọc</span>
                   <span id="speedVal" class="text-emerald-500">1.0x</span>
                 </div>
-                <input type="range" id="rateRange" min="0.5" max="3" step="0.1" value="1.0" oninput="updateSpeechParam('speed', this.value)" class="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
+                <input type="range" id="rateRange" min="0.5" max="2" step="0.1" value="1.0" oninput="updateSpeechParam('speed', this.value)" class="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
               </div>
 
               <!-- Pitch range -->
@@ -482,57 +494,6 @@
                   <span id="volumeVal" class="text-emerald-500">100%</span>
                 </div>
                 <input type="range" id="volumeRange" min="0" max="1" step="0.05" value="1.0" oninput="updateSpeechParam('volume', this.value)" class="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-emerald-500">
-              </div>
-            </div>
-          </div>
-
-          <!-- FPT.AI Professional TTS Section -->
-          <div>
-            <h3 class="text-xs font-bold text-neutral-400 uppercase tracking-widest mb-2.5 flex items-center gap-1.5">
-              <i data-lucide="mic-2" class="w-4 h-4 text-amber-500"></i> FPT.AI Giọng Chuyên Nghiệp
-            </h3>
-            <div class="flex flex-col gap-3 bg-neutral-900/60 p-4 rounded-xl border border-neutral-800">
-              <!-- Toggle -->
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-neutral-300">Bật FPT.AI TTS</span>
-                <button id="fptaiToggleBtn" onclick="toggleFptAi()" class="px-2.5 py-1 rounded-md text-[10px] font-bold transition-all border bg-neutral-800 text-neutral-400 border-neutral-700 hover:border-neutral-600">Tắt</button>
-              </div>
-              <!-- Settings (shown when enabled) -->
-              <div id="fptaiSettingsPanel" class="hidden flex-col gap-3">
-                <!-- API Key -->
-                <div class="flex flex-col gap-1.5">
-                  <label class="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">API Key</label>
-                  <div class="flex gap-1.5">
-                    <input type="password" id="fptaiApiKeyInput" placeholder="Nhập API Key FPT.AI..." class="flex-1 bg-[#181818] border border-neutral-800 text-xs font-semibold rounded-lg px-3 py-1.5 focus:outline-none focus:border-amber-500 text-neutral-200">
-                    <button onclick="saveFptAiKey()" class="px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-white text-[10px] font-bold rounded-lg transition-colors shrink-0">Lưu</button>
-                  </div>
-                  <a href="https://fpt.ai/tts" target="_blank" rel="noopener" class="text-[10px] text-amber-500 hover:text-amber-400 transition-colors">Đăng ký API Key miễn phí →</a>
-                </div>
-                <!-- Voice -->
-                <div class="flex flex-col gap-1.5">
-                  <label class="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Giọng đọc</label>
-                  <select id="fptaiVoiceSelect" onchange="localStorage.setItem('fptai_voice', this.value)" class="w-full bg-[#181818] border border-neutral-800 text-xs font-semibold rounded-lg px-3 py-2 focus:outline-none focus:border-amber-500 text-neutral-200">
-                    <option value="leminh">⭐ Lê Minh — Nam · Nam bộ</option>
-                    <option value="banmai">Ban Mai — Nữ · Nam bộ</option>
-                    <option value="myan">Mỹ An — Nữ · Nam bộ</option>
-                    <option value="lannhi">Lan Nhi — Nữ · Nam bộ</option>
-                    <option value="giahuy">Gia Huy — Nam · Bắc bộ</option>
-                    <option value="minhquang">Minh Quang — Nam · Bắc bộ</option>
-                    <option value="thuminh">Thu Minh — Nữ · Bắc bộ</option>
-                    <option value="ngoclam">Ngọc Lam — Nữ · Bắc bộ</option>
-                    <option value="linhsan">Linh San — Nữ · Bắc bộ</option>
-                  </select>
-                  <p class="text-[9px] text-neutral-500 leading-tight">Giọng <strong>Lê Minh</strong> (Nam bộ) gần nhất với phong cách kể chuyện truyền thuyết.</p>
-                </div>
-                <!-- Speed -->
-                <div class="flex flex-col gap-1.5">
-                  <div class="flex justify-between items-center text-[11px] font-bold text-neutral-500 uppercase tracking-wider">
-                    <span>Tốc độ FPT.AI</span>
-                    <span id="fptaiSpeedVal" class="text-amber-500">0</span>
-                  </div>
-                  <input type="range" id="fptaiSpeedRange" min="-3" max="3" step="1" value="0" oninput="document.getElementById('fptaiSpeedVal').innerText = this.value; localStorage.setItem('fptai_speed', this.value)" class="w-full h-1 bg-neutral-800 rounded-lg appearance-none cursor-pointer accent-amber-500">
-                  <p class="text-[9px] text-neutral-500">-3 (chậm) → 0 (chuẩn) → +3 (nhanh)</p>
-                </div>
               </div>
             </div>
           </div>
@@ -629,47 +590,132 @@
   <!-- Global Notification Toast Container -->
   <div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
 
+  <!-- GOOGLE DRIVE CREDENTIALS MODAL -->
   <!-- Exit Focus Mode Floating Button -->
   <button id="exitFocusBtn" onclick="toggleFocusMode(false)" class="fixed top-4 right-4 z-50 hidden px-3.5 py-2 rounded-full bg-neutral-900/80 hover:bg-neutral-800 text-neutral-400 hover:text-white border border-neutral-850 text-[10px] font-bold uppercase tracking-wider transition-all backdrop-blur flex items-center gap-1.5 shadow-lg select-none">
     <i data-lucide="eye-off" class="w-4 h-4 text-emerald-500"></i> Thoát tập trung (ESC)
   </button>
 
+
+
+  
+
   <script>
+    
     // PDF.js worker setup
     pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.4.120/pdf.worker.min.js';
 
-    // --- Global State ---
     let zip = null;
     let epubMetadata = {};
     let epubSpine = [];
     let epubManifest = {};
     let chaptersData = [];
-    let opfDirectory = '';
-
+    let opfDirectory = "";
+    
     let currentChapterIdx = -1;
     let currentBlockIdx = -1;
     let currentTextBlocks = [];
-
-    // TTS playback state
+    
+    // TTS Audio Player States
     let isPlaying = false;
     let isMuted = false;
     let savedVolume = 1.0;
     let currentUtterance = null;
     let readingFontSerif = false;
     let readingFontSize = 100;
-
-    let readingMode = localStorage.getItem('reading_mode') || 'voice'; // 'text' or 'voice'
+    
+    let readingMode = localStorage.getItem('reading_mode') || 'voice'; // text or voice
     let isFocusMode = false;
     let activeBlockWords = [];
     let currentActiveBookId = null;
 
-    // FPT.AI TTS engine state
-    let useFptAi = localStorage.getItem('use_fptai') === 'true';
-    let fptAiApiKey = localStorage.getItem('fptai_api_key') || '';
-    let fptAiCurrentAudio = null;
+    // Online Vietnamese Voice Audio Helper (ResponsiveVoice + SoundOfText Fallback)
+    const onlineTtsAudio = new Audio();
+    let onlineSentenceChunks = [];
+    let onlineChunkIdx = 0;
+    let consecutiveOnlineTtsErrors = 0;
+
+    function getOnlineVoiceUrl(chunk, voiceKey) {
+      const speedVal = parseFloat(document.getElementById('rateRange')?.value) || 1.0;
+      const pitchVal = parseFloat(document.getElementById('pitchRange')?.value) || 1.0;
+      const volumeVal = parseFloat(document.getElementById('volumeRange')?.value) || 1.0;
+
+      // In ResponsiveVoice: 0.5 is 1.0x normal speed
+      const rvRate = Math.min(1.0, Math.max(0.2, (speedVal * 0.5).toFixed(2)));
+      
+      let rvPitch = 0.50;
+      if (voiceKey === 'online_hoaimy') {
+        rvPitch = 0.54 * pitchVal; // Natural slightly brighter female voice
+      } else if (voiceKey === 'online_namminh') {
+        rvPitch = 0.38 * pitchVal; // Warm male voice
+      } else {
+        // online_ngochuyen: Standard Northern female voice
+        rvPitch = 0.50 * pitchVal;
+      }
+      rvPitch = Math.min(1.0, Math.max(0.2, rvPitch.toFixed(2)));
+      const volParam = isMuted ? 0 : Math.min(1.0, Math.max(0.1, volumeVal.toFixed(2)));
+
+      return `https://code.responsivevoice.org/getvoice.php?t=${encodeURIComponent(chunk)}&tl=vi&sv=g1&vn=&pitch=${rvPitch}&rate=${rvRate}&vol=${volParam}`;
+    }
+
+    async function fetchSoundOfTextUrl(chunk) {
+      try {
+        const res = await fetch('https://api.soundoftext.com/sounds', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ engine: 'Google', data: { text: chunk, voice: 'vi-VN' } })
+        });
+        const data = await res.json();
+        if (data && data.success && data.id) {
+          const statusRes = await fetch(`https://api.soundoftext.com/sounds/${data.id}`);
+          const statusData = await statusRes.json();
+          if (statusData && statusData.location) {
+            return statusData.location;
+          }
+        }
+      } catch (err) {
+        console.warn("SoundOfText fallback error:", err);
+      }
+      return null;
+    }
+
+    onlineTtsAudio.addEventListener('ended', () => {
+      consecutiveOnlineTtsErrors = 0;
+      if (isPlaying) {
+        playNextOnlineChunk();
+      }
+    });
+
+    onlineTtsAudio.addEventListener('error', (e) => {
+      console.warn("Lỗi tải âm thanh online TTS, tự động chuyển câu tiếp theo...", e);
+      if (isPlaying) {
+        setTimeout(playNextOnlineChunk, 350);
+      }
+    });
+
+    function fallbackToOsVoice() {
+      const voiceSelect = document.getElementById('voiceSelect');
+      if (voiceSelect) {
+        for (let i = 0; i < voiceSelect.options.length; i++) {
+          const opt = voiceSelect.options[i];
+          if (opt.value && (opt.value.includes('vi') || opt.value.includes('VI') || opt.value.includes('Vietnamese'))) {
+            voiceSelect.selectedIndex = i;
+            onVoiceSelectionChanged();
+            showNotification("Đã chuyển sang giọng đọc hệ thống (" + opt.textContent + ")", "info");
+            if (isPlaying && currentBlockIdx !== -1) {
+              speakParagraph(currentBlockIdx);
+            }
+            return;
+          }
+        }
+      }
+      if (isPlaying) {
+        setTimeout(playNextOnlineChunk, 500);
+      }
+    }
 
     // Responsive sidebar toggle
-    function toggleMobileSidebar(side, forceClose = false) {
+    function toggleEpubMobileSidebar(side, forceClose = false) {
       const left = document.getElementById('leftSidebar');
       const right = document.getElementById('rightSidebar');
       const backdrop = document.getElementById('sidebarBackdrop');
@@ -701,56 +747,95 @@
       }
     }
 
-    // Initialise Speech Synthesis voices list
-    function populateVoiceList() {
-      if (typeof speechSynthesis === 'undefined') return;
-      const voices = speechSynthesis.getVoices();
+    function onVoiceSelectionChanged() {
       const select = document.getElementById('voiceSelect');
+      const nameDisplay = document.getElementById('currentVoiceNameDisplay');
+      if (select && nameDisplay) {
+        const text = select.options[select.selectedIndex]?.text || 'Ngọc Huyền';
+        nameDisplay.innerText = text.replace(/^[⭐\s]+/, '');
+      }
+      if (isPlaying && currentBlockIdx !== -1) {
+        speakParagraph(currentBlockIdx);
+      }
+    }
+
+    // Initialise voices list: Free Online Vietnamese Voices first, then System Voices
+    function populateVoiceList() {
+      const select = document.getElementById('voiceSelect');
+      if (!select) return;
+      const currentVal = select.value || 'online_ngochuyen';
       select.innerHTML = '';
       
-      if (voices.length === 0) {
-        select.innerHTML = '<option value="">Đang tải danh sách giọng nói...</option>';
-        return;
+      // 1. Giọng Tiếng Việt chuẩn Miễn Phí (Chất lượng cao, không cần cài đặt)
+      const onlineGroup = document.createElement('optgroup');
+      onlineGroup.label = 'Giọng Tiếng Việt Chuẩn (Chất lượng cao - Miễn phí)';
+
+      const ngochuyenOpt = document.createElement('option');
+      ngochuyenOpt.value = 'online_ngochuyen';
+      ngochuyenOpt.textContent = '⭐ Ngọc Huyền (Nữ Miền Bắc - Truyền Cảm)';
+      onlineGroup.appendChild(ngochuyenOpt);
+
+      const hoaimyOpt = document.createElement('option');
+      hoaimyOpt.value = 'online_hoaimy';
+      hoaimyOpt.textContent = '⭐ Hoài My (Nữ Chuẩn - Tự Nhiên)';
+      onlineGroup.appendChild(hoaimyOpt);
+
+      const namminhOpt = document.createElement('option');
+      namminhOpt.value = 'online_namminh';
+      namminhOpt.textContent = '⭐ Nam Minh (Nam Chuẩn - Trầm Ấm)';
+      onlineGroup.appendChild(namminhOpt);
+
+      select.appendChild(onlineGroup);
+
+      // 2. Giọng hệ thống máy tính nếu có
+      if (typeof speechSynthesis !== 'undefined') {
+        const voices = speechSynthesis.getVoices();
+        if (voices && voices.length > 0) {
+          const viVoices = voices.filter(v => v.lang.includes('vi') || v.lang.includes('VI'));
+          const otherVoices = voices.filter(v => !v.lang.includes('vi') && !v.lang.includes('VI'));
+          
+          if (viVoices.length > 0) {
+            const viGroup = document.createElement('optgroup');
+            viGroup.label = 'Giọng Tiếng Việt cài trên máy (OS)';
+            viVoices.forEach(v => {
+              const opt = document.createElement('option');
+              opt.value = v.name;
+              opt.textContent = `${v.name} (${v.lang})`;
+              viGroup.appendChild(opt);
+            });
+            select.appendChild(viGroup);
+          }
+          
+          if (otherVoices.length > 0) {
+            const otherGroup = document.createElement('optgroup');
+            otherGroup.label = 'Các giọng đọc khác trên hệ điều hành';
+            otherVoices.forEach(v => {
+              const opt = document.createElement('option');
+              opt.value = v.name;
+              opt.textContent = `${v.name} (${v.lang})`;
+              otherGroup.appendChild(opt);
+            });
+            select.appendChild(otherGroup);
+          }
+        }
+      }
+
+      if (select.querySelector(`option[value="${CSS.escape(currentVal)}"]`)) {
+        select.value = currentVal;
+      } else {
+        select.value = 'online_ngochuyen';
       }
       
-      // Filter Vietnamese voices first, then Google, then others
-      const viVoices = voices.filter(v => v.lang.includes('vi') || v.lang.includes('VI'));
-      const googleVoices = voices.filter(v => v.name.includes('Google') && v.lang.includes('vi'));
-      
+      const nameDisplay = document.getElementById('currentVoiceNameDisplay');
+      if (nameDisplay) {
+        const text = select.options[select.selectedIndex]?.text || 'Ngọc Huyền (Nữ Miền Bắc)';
+        nameDisplay.innerText = text.replace(/^[⭐\s]+/, '');
+      }
+
       const alertEl = document.getElementById('viVoiceAlert');
       if (alertEl) {
-        if (viVoices.length === 0) {
-          alertEl.classList.remove('hidden');
-        } else {
-          alertEl.classList.add('hidden');
-        }
+        alertEl.classList.add('hidden');
       }
-      
-      // Sort: Google Vietnamese first, then other Vietnamese, then English, then others
-      let preferred = [];
-      if (googleVoices.length > 0) {
-        preferred.push(...googleVoices);
-      }
-      viVoices.forEach(v => {
-        if (!preferred.some(p => p.name === v.name)) preferred.push(v);
-      });
-      
-      const otherVoices = voices.filter(v => !preferred.some(p => p.name === v.name));
-      preferred.push(...otherVoices);
-      
-      preferred.forEach(voice => {
-        const option = document.createElement('option');
-        option.textContent = `${voice.name} (${voice.lang})`;
-        option.value = voice.name;
-        
-        // Auto select Google Vietnamese if found, or just Vietnamese
-        if (voice.name.includes('Google') && (voice.lang.includes('vi') || voice.lang.includes('VI'))) {
-          option.selected = true;
-        } else if (preferred.length > 0 && !preferred.some(p => p.name.includes('Google') && p.lang.includes('vi')) && (voice.lang.includes('vi') || voice.lang.includes('VI'))) {
-          option.selected = true;
-        }
-        select.appendChild(option);
-      });
     }
 
     // Populate voices asynchronously
@@ -762,7 +847,9 @@
     // Initialize Lucide Icons
     lucide.createIcons();
 
-    // === Drag & Drop / File Upload ===
+    // ----------------------------------------------------
+    // Drag & Drop / File Upload Handler
+    // ----------------------------------------------------
     function triggerNewUpload() {
       document.getElementById('epubInput').click();
     }
@@ -1187,7 +1274,7 @@
       }
       
       chaptersList.innerHTML = chaptersData.map(ch => `
-        <button id="sidebar-ch-${ch.index}" onclick="loadChapter(${ch.index}); toggleMobileSidebar('left', true);" class="w-full text-left px-3 py-2 rounded-lg hover:bg-neutral-800 transition-colors flex items-center justify-between group">
+        <button id="sidebar-ch-${ch.index}" onclick="loadChapter(${ch.index}); toggleEpubMobileSidebar('left', true);" class="w-full text-left px-3 py-2 rounded-lg hover:bg-neutral-800 transition-colors flex items-center justify-between group">
           <div class="truncate pr-2 flex items-center gap-2">
             <i data-lucide="play-circle" class="w-3.5 h-3.5 text-neutral-500 shrink-0 group-hover:text-emerald-500 transition-colors"></i>
             <span class="truncate font-semibold text-xs text-neutral-300 group-hover:text-white">${ch.title}</span>
@@ -1309,7 +1396,9 @@
       lucide.createIcons();
     }
 
-    // === Book Content Rendering & Navigation ===
+    // ----------------------------------------------------
+    // Book Content Rendering & Selection
+    // ----------------------------------------------------
     function loadChapter(idx, startAtBlockIdx = 0) {
       if (idx < 0 || idx >= chaptersData.length) return;
       
@@ -1329,6 +1418,41 @@
       
       document.getElementById('playerChapterTitle').innerText = currentChapter.title;
       document.getElementById('footerChapterTitle').innerText = currentChapter.title;
+      
+      // Update upper navigation buttons and indicator
+      const upperNav = document.getElementById('upperChapterNav');
+      if (upperNav) upperNav.classList.remove('hidden');
+      
+      const btnPrevUpper = document.getElementById('btnPrevChapterUpper');
+      const btnNextUpper = document.getElementById('btnNextChapterUpper');
+      const indicatorUpper = document.getElementById('chapterIndicatorUpper');
+      
+      if (indicatorUpper) {
+        indicatorUpper.innerText = "\u0043\u0068\u01b0\u01a1\u006e\u0067 " + (idx + 1) + " / " + chaptersData.length;
+      }
+      
+      if (btnPrevUpper) {
+        if (idx === 0) {
+          btnPrevUpper.disabled = true;
+          btnPrevUpper.style.opacity = '0.3';
+          btnPrevUpper.style.pointerEvents = 'none';
+        } else {
+          btnPrevUpper.disabled = false;
+          btnPrevUpper.style.opacity = '1.0';
+          btnPrevUpper.style.pointerEvents = 'auto';
+        }
+      }
+      if (btnNextUpper) {
+        if (idx === chaptersData.length - 1) {
+          btnNextUpper.disabled = true;
+          btnNextUpper.style.opacity = '0.3';
+          btnNextUpper.style.pointerEvents = 'none';
+        } else {
+          btnNextUpper.disabled = false;
+          btnNextUpper.style.opacity = '1.0';
+          btnNextUpper.style.pointerEvents = 'auto';
+        }
+      }
       
       // Reset reader scroll position to top
       const readerContent = document.getElementById('readerContent');
@@ -1357,10 +1481,25 @@
             ${text}
           </div>
         `).join('')}
+        
+        <!-- Navigation Buttons at the bottom of the reading pane -->
+        <div class="flex justify-between items-center mt-10 pt-6 border-t border-neutral-700/10 gap-4" style="margin-top: 40px; padding-top: 20px; border-top: 1px solid rgba(128,128,128,0.2); display: flex; justify-content: space-between; align-items: center;">
+          <button onclick="goToPrevChapter()" class="px-4 py-2 bg-neutral-800 text-white rounded-lg hover:bg-neutral-700 font-bold text-sm flex items-center gap-1.5 cursor-pointer" ${idx === 0 ? 'disabled style="opacity: 0.3; pointer-events: none;"' : ''} style="cursor: pointer; padding: 10px 15px; border-radius: 8px; font-weight: bold; background: #262626; color: #fff; border: none;">
+            &#11013; Ch&#432;&#417;ng tr&#432;&#7899;c
+          </button>
+          <span class="text-sm font-semibold" style="color: gray;">Ch&#432;&#417;ng ${idx + 1} / ${chaptersData.length}</span>
+          <button onclick="goToNextChapter()" class="px-4 py-2 bg-neutral-800 text-white rounded-lg hover:bg-neutral-700 font-bold text-sm flex items-center gap-1.5 cursor-pointer" ${idx === chaptersData.length - 1 ? 'disabled style="opacity: 0.3; pointer-events: none;"' : ''} style="cursor: pointer; padding: 10px 15px; border-radius: 8px; font-weight: bold; background: #262626; color: #fff; border: none;">
+            Ch&#432;&#417;ng sau &#10145;
+          </button>
+        </div>
       `;
       
       updateChapterProgressBar(startAtBlockIdx);
+      
+      // Update system Media Session
       updateMediaSessionMetadata();
+      
+
 
       if (isPlaying) {
         speakParagraph(startAtBlockIdx);
@@ -1417,7 +1556,9 @@
       selectAndSpeakParagraph(targetBlockIdx);
     }
 
-    // === Text To Speech (TTS) ===
+    // ----------------------------------------------------
+    // Text To Speech (TTS) Logic
+    // ----------------------------------------------------
     function togglePlayback() {
       if (currentChapterIdx === -1) {
         alert("Vui lòng tải sách và chọn một chương để bắt đầu đọc.");
@@ -1436,6 +1577,11 @@
     }
 
     function startPlayback() {
+      if (currentChapterIdx === -1) {
+        alert("Vui lòng tải sách và chọn một chương để bắt đầu đọc.");
+        return;
+      }
+      
       isPlaying = true;
       document.getElementById('playIcon').setAttribute('data-lucide', 'pause');
       lucide.createIcons();
@@ -1450,10 +1596,20 @@
         keepAlive.play().catch(e => console.warn("Background audio fail:", e));
       }
       
-      if (currentBlockIdx === -1) {
-        speakParagraph(0);
+      // If online voice was paused mid-paragraph, resume audio
+      const voiceSelect = document.getElementById('voiceSelect');
+      const isOnlineVoice = !voiceSelect?.value || voiceSelect.value.startsWith('online_');
+
+      if (isOnlineVoice && onlineTtsAudio.src && onlineTtsAudio.paused && onlineChunkIdx > 0 && onlineChunkIdx <= onlineSentenceChunks.length) {
+        onlineTtsAudio.play().catch(e => {
+          speakParagraph(currentBlockIdx === -1 ? 0 : currentBlockIdx);
+        });
       } else {
-        speakParagraph(currentBlockIdx);
+        if (currentBlockIdx === -1) {
+          speakParagraph(0);
+        } else {
+          speakParagraph(currentBlockIdx);
+        }
       }
     }
 
@@ -1469,15 +1625,13 @@
       // Pause keep alive audio
       const keepAlive = document.getElementById('keepAliveAudio');
       if (keepAlive) keepAlive.pause();
+      
+      if (onlineTtsAudio && !onlineTtsAudio.paused) {
+        onlineTtsAudio.pause();
+      }
 
-      // Cancel browser TTS
-      if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
-
-      // Stop FPT.AI audio if active
-      if (fptAiCurrentAudio) {
-        fptAiCurrentAudio.pause();
-        fptAiCurrentAudio.src = '';
-        fptAiCurrentAudio = null;
+      if (typeof speechSynthesis !== 'undefined') {
+        speechSynthesis.cancel();
       }
 
       // Restore clean text block without word spans
@@ -1491,6 +1645,9 @@
 
     function stopPlayback() {
       pausePlayback();
+      onlineTtsAudio.src = '';
+      onlineSentenceChunks = [];
+      onlineChunkIdx = 0;
       setReadingPointer(0, true);
     }
 
@@ -1536,9 +1693,7 @@
         const end = regex.lastIndex;
         const word = match[0];
         
-        // Append text before word
         html += escapeHtml(text.substring(lastIndex, start));
-        // Wrap word in span
         html += `<span id="word-${blockIdx}-${wordIdx}" class="word-span">${escapeHtml(word)}</span>`;
         
         activeBlockWords.push({
@@ -1560,12 +1715,72 @@
       }
     }
 
-    function speakParagraph(blockIdx) {
-      if (typeof speechSynthesis === 'undefined' && !useFptAi) {
-        alert('Trình duyệt của bạn không hỗ trợ công nghệ đọc văn bản (TTS).');
+    function highlightSentenceChunk(blockIdx, chunk) {
+      const blockEl = document.getElementById(`block-${blockIdx}`);
+      if (!blockEl || !currentTextBlocks[blockIdx]) return;
+      const fullText = currentTextBlocks[blockIdx];
+      const idx = fullText.indexOf(chunk);
+      if (idx !== -1) {
+        const before = escapeHtml(fullText.substring(0, idx));
+        const mid = escapeHtml(chunk);
+        const after = escapeHtml(fullText.substring(idx + chunk.length));
+        blockEl.innerHTML = `${before}<span class="active-word-highlight rounded px-1">${mid}</span>${after}`;
+      }
+    }
+
+    async function playNextOnlineChunk() {
+      if (!isPlaying) return;
+      
+      if (onlineChunkIdx >= onlineSentenceChunks.length) {
+        consecutiveOnlineTtsErrors = 0;
+        // Hoàn thành cả đoạn văn, chuyển sang đoạn kế tiếp
+        const blockEl = document.getElementById(`block-${currentBlockIdx}`);
+        if (blockEl && currentTextBlocks[currentBlockIdx]) {
+          blockEl.innerText = currentTextBlocks[currentBlockIdx];
+        }
+        speakParagraph(currentBlockIdx + 1);
         return;
       }
 
+      let chunk = onlineSentenceChunks[onlineChunkIdx].trim();
+      onlineChunkIdx++;
+
+      if (chunk.length < 2) {
+        setTimeout(playNextOnlineChunk, 50);
+        return;
+      }
+
+      highlightSentenceChunk(currentBlockIdx, chunk);
+
+      const voiceSelect = document.getElementById('voiceSelect');
+      const selectedVoice = voiceSelect ? voiceSelect.value : 'online_ngochuyen';
+
+      const primaryUrl = getOnlineVoiceUrl(chunk, selectedVoice);
+
+      onlineTtsAudio.onerror = async () => {
+        console.warn("Thử tải giọng đọc dự phòng qua SoundOfText...");
+        const fallbackUrl = await fetchSoundOfTextUrl(chunk);
+        if (fallbackUrl && isPlaying) {
+          onlineTtsAudio.onerror = () => {
+            console.warn("Bỏ qua câu bị lỗi, đọc tiếp câu sau...");
+            if (isPlaying) setTimeout(playNextOnlineChunk, 300);
+          };
+          onlineTtsAudio.src = fallbackUrl;
+          onlineTtsAudio.play().catch(e => setTimeout(playNextOnlineChunk, 300));
+        } else {
+          if (isPlaying) setTimeout(playNextOnlineChunk, 300);
+        }
+      };
+
+      onlineTtsAudio.src = primaryUrl;
+      onlineTtsAudio.volume = isMuted ? 0 : (parseFloat(document.getElementById('volumeRange')?.value) || 1.0);
+      onlineTtsAudio.play().catch(e => {
+        console.warn("Trình duyệt chặn autoplay hoặc lỗi phát audio:", e);
+        if (isPlaying) setTimeout(playNextOnlineChunk, 350);
+      });
+    }
+
+    function speakParagraph(blockIdx) {
       // Clean up previous block word highlight & restore normal text
       if (currentBlockIdx !== -1 && currentBlockIdx !== blockIdx) {
         const prevBlockEl = document.getElementById(`block-${currentBlockIdx}`);
@@ -1574,51 +1789,69 @@
           prevBlockEl.classList.remove('active-read-block');
         }
       }
-
-      // Cancel any ongoing browser TTS
-      if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
-
+      
+      if (onlineTtsAudio && !onlineTtsAudio.paused) {
+        onlineTtsAudio.pause();
+      }
+      if (typeof speechSynthesis !== 'undefined') {
+        speechSynthesis.cancel();
+      }
+      
       if (blockIdx < 0 || blockIdx >= currentTextBlocks.length) {
         if (currentChapterIdx + 1 < chaptersData.length) {
           loadChapter(currentChapterIdx + 1, 0);
         } else {
           stopPlayback();
-          alert('Chúc mừng! Bạn đã nghe hết quyển sách này rồi. 🎉');
+          alert("Chúc mừng! Bạn đã nghe hết quyển sách này rồi. 🎉");
         }
         return;
       }
-
+      
       setReadingPointer(blockIdx, true);
       const textToSpeak = currentTextBlocks[blockIdx];
+      
+      const voiceSelect = document.getElementById('voiceSelect');
+      const selectedVoice = voiceSelect ? voiceSelect.value : 'online_ngochuyen';
+      const isOnlineVoice = !selectedVoice || selectedVoice.startsWith('online_');
 
-      // === Route to FPT.AI engine if enabled ===
-      if (useFptAi) {
-        speakWithFptAi(textToSpeak, () => {
-          if (isPlaying) speakParagraph(currentBlockIdx + 1);
+      // === TUỲ CHỌN 1: Giọng Online Ngọc Huyền / Hoài My (Chuẩn tiếng Việt, Miễn phí) ===
+      if (isOnlineVoice) {
+        let rawChunks = textToSpeak.match(/[^.!?;\n]+[.!?;\n]*/g) || [textToSpeak];
+        onlineSentenceChunks = [];
+        rawChunks.forEach(rc => {
+          rc = rc.trim();
+          if (rc.length > 180) {
+            const sub = rc.match(/[^,]+[,]?/g) || [rc];
+            sub.forEach(s => {
+              if (s.trim().length > 0) onlineSentenceChunks.push(s.trim());
+            });
+          } else if (rc.length > 0) {
+            onlineSentenceChunks.push(rc);
+          }
         });
+        onlineChunkIdx = 0;
+        playNextOnlineChunk();
         return;
       }
 
-      // === Browser Web Speech API ===
-      prepareWordSpans(blockIdx);
-
-      currentUtterance = new SpeechSynthesisUtterance(textToSpeak);
-
-      // Bind voice selection
-      const voiceSelect = document.getElementById('voiceSelect');
-      const selectedVoiceName = voiceSelect.value;
-      if (selectedVoiceName) {
-        const voices = speechSynthesis.getVoices();
-        const match = voices.find(v => v.name === selectedVoiceName);
-        if (match) currentUtterance.voice = match;
+      // === TUỲ CHỌN 2: Giọng Hệ Điều Hành (Native OS SpeechSynthesis) ===
+      if (typeof speechSynthesis === 'undefined') {
+        alert("Trình duyệt không hỗ trợ Web Speech API.");
+        return;
       }
 
-      // Bind settings parameters
+      prepareWordSpans(blockIdx);
+      
+      currentUtterance = new SpeechSynthesisUtterance(textToSpeak);
+      
+      const voices = speechSynthesis.getVoices();
+      const match = voices.find(v => v.name === selectedVoice);
+      if (match) currentUtterance.voice = match;
+      
       currentUtterance.rate = parseFloat(document.getElementById('rateRange').value) || 1.0;
       currentUtterance.pitch = parseFloat(document.getElementById('pitchRange').value) || 1.0;
       currentUtterance.volume = isMuted ? 0 : (parseFloat(document.getElementById('volumeRange').value) || 1.0);
-
-      // Word boundary highlight
+      
       currentUtterance.onboundary = function(e) {
         if (e.name === 'word') {
           const charIndex = e.charIndex;
@@ -1631,17 +1864,17 @@
           }
         }
       };
-
+      
       currentUtterance.onend = function() {
         const blockEl = document.getElementById(`block-${blockIdx}`);
         if (blockEl) blockEl.innerText = textToSpeak;
         if (isPlaying) speakParagraph(currentBlockIdx + 1);
       };
-
+      
       currentUtterance.onerror = function(e) {
-        console.warn('Speech end/cancel status:', e);
+        console.warn("SpeechSynthesis error/cancel:", e);
       };
-
+      
       speechSynthesis.speak(currentUtterance);
     }
 
@@ -1687,135 +1920,9 @@
       }
     }
 
-    // === FPT.AI TTS Engine ===
-
-    function toggleFptAi() {
-      useFptAi = !useFptAi;
-      localStorage.setItem('use_fptai', String(useFptAi));
-
-      const btn = document.getElementById('fptaiToggleBtn');
-      const panel = document.getElementById('fptaiSettingsPanel');
-
-      if (useFptAi) {
-        if (btn) {
-          btn.className = 'px-2.5 py-1 rounded-md text-[10px] font-bold transition-all border bg-amber-600 text-white border-amber-500';
-          btn.innerText = 'Đang bật';
-        }
-        if (panel) { panel.classList.remove('hidden'); panel.classList.add('flex'); }
-        // Stop any ongoing browser TTS
-        if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel();
-        showNotification('Đã bật FPT.AI — Giọng Việt chuyên nghiệp');
-      } else {
-        if (btn) {
-          btn.className = 'px-2.5 py-1 rounded-md text-[10px] font-bold transition-all border bg-neutral-800 text-neutral-400 border-neutral-700 hover:border-neutral-600';
-          btn.innerText = 'Tắt';
-        }
-        if (panel) { panel.classList.add('hidden'); panel.classList.remove('flex'); }
-        if (fptAiCurrentAudio) {
-          fptAiCurrentAudio.pause();
-          fptAiCurrentAudio.src = '';
-          fptAiCurrentAudio = null;
-        }
-        showNotification('Đã tắt FPT.AI — Dùng giọng hệ thống', 'info');
-      }
-    }
-
-    function saveFptAiKey() {
-      const key = document.getElementById('fptaiApiKeyInput').value.trim();
-      if (!key) { showNotification('Vui lòng nhập API Key FPT.AI', 'error'); return; }
-      fptAiApiKey = key;
-      localStorage.setItem('fptai_api_key', key);
-      showNotification('Đã lưu API Key FPT.AI thành công!');
-    }
-
-    async function speakWithFptAi(text, onEnd) {
-      if (!fptAiApiKey) {
-        showNotification('Chưa có API Key FPT.AI. Vui lòng nhập trong cài đặt bên phải.', 'error');
-        if (onEnd) onEnd();
-        return;
-      }
-
-      // FPT.AI limit: ~2000 chars per request
-      const safeText = text.length > 1800 ? text.substring(0, 1800) : text;
-      const voice = document.getElementById('fptaiVoiceSelect')?.value || 'leminh';
-      const speed = document.getElementById('fptaiSpeedRange')?.value || '0';
-
-      try {
-        const response = await fetch('https://api.fpt.ai/hmi/tts/v5', {
-          method: 'POST',
-          headers: {
-            'api-key': fptAiApiKey,
-            'voice': voice,
-            'speed': speed,
-            'Content-Type': 'application/x-www-form-urlencoded'
-          },
-          body: safeText
-        });
-
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-        const data = await response.json();
-
-        if (data.error !== 0 || !data.async) {
-          throw new Error(data.message || 'API trả về lỗi không xác định');
-        }
-
-        playFptAiWithRetry(data.async, onEnd);
-
-      } catch (e) {
-        console.error('FPT.AI request error:', e);
-        showNotification('Lỗi FPT.AI: ' + e.message, 'error');
-        if (onEnd) onEnd();
-      }
-    }
-
-    // Play FPT.AI audio with retry logic (file may not be ready immediately)
-    function playFptAiWithRetry(url, onEnd, maxRetries = 12, delayMs = 800) {
-      let attempt = 0;
-
-      const tryPlay = () => {
-        if (!isPlaying || attempt >= maxRetries) {
-          if (attempt >= maxRetries) showNotification('FPT.AI không phản hồi đúng hạn, thử lại.', 'error');
-          if (onEnd) onEnd();
-          return;
-        }
-        attempt++;
-
-        if (fptAiCurrentAudio) {
-          fptAiCurrentAudio.pause();
-          fptAiCurrentAudio.src = '';
-        }
-
-        fptAiCurrentAudio = new Audio();
-        fptAiCurrentAudio.volume = isMuted ? 0 : (parseFloat(document.getElementById('volumeRange').value) || 1.0);
-
-        fptAiCurrentAudio.oncanplay = () => {
-          if (!isPlaying) return;
-          fptAiCurrentAudio.play().catch(e => {
-            console.warn('FPT.AI play() error:', e);
-            if (onEnd) onEnd();
-          });
-        };
-
-        fptAiCurrentAudio.onended = () => {
-          fptAiCurrentAudio = null;
-          if (onEnd) onEnd();
-        };
-
-        fptAiCurrentAudio.onerror = () => {
-          // File not ready yet on server, retry after delay
-          setTimeout(tryPlay, delayMs);
-        };
-
-        fptAiCurrentAudio.src = url;
-        fptAiCurrentAudio.load();
-      };
-
-      // Initial delay: give FPT.AI server time to generate the audio file
-      setTimeout(tryPlay, 1000);
-    }
-
-    // === TTS Voice Setting Controls ===
+    // ----------------------------------------------------
+    // TTS Voice Setting Controls
+    // ----------------------------------------------------
     function updateSpeechParam(param, val) {
       if (param === 'speed') {
         document.getElementById('speedVal').innerText = parseFloat(val).toFixed(1) + 'x';
@@ -1828,17 +1935,17 @@
         document.getElementById('volumeRange').value = val;
         document.getElementById('volumeSlider').value = val;
         
-        if (parseFloat(val) === 0) {
-          isMuted = true;
-          document.getElementById('muteIcon').setAttribute('data-lucide', 'volume-x');
-        } else {
-          isMuted = false;
-          document.getElementById('muteIcon').setAttribute('data-lucide', 'volume-2');
-        }
+        isMuted = (parseFloat(val) === 0);
+        document.getElementById('muteIcon').setAttribute('data-lucide', isMuted ? 'volume-x' : 'volume-2');
+        onlineTtsAudio.volume = isMuted ? 0 : parseFloat(val);
         lucide.createIcons();
+        return; // Không ngắt quãng giọng đọc khi đang kéo âm lượng!
       }
       
-      if (isPlaying && currentBlockIdx !== -1) {
+      // Nếu là giọng OS, cập nhật lại tham số nếu đang đọc
+      const voiceSelect = document.getElementById('voiceSelect');
+      const isOnlineVoice = !voiceSelect?.value || voiceSelect.value.startsWith('online_');
+      if (!isOnlineVoice && isPlaying && currentBlockIdx !== -1) {
         speakParagraph(currentBlockIdx);
       }
     }
@@ -1847,7 +1954,7 @@
       const volumeRange = document.getElementById('volumeRange');
       if (isMuted) {
         isMuted = false;
-        updateSpeechParam('volume', savedVolume);
+        updateSpeechParam('volume', savedVolume || 1.0);
       } else {
         isMuted = true;
         savedVolume = parseFloat(volumeRange.value) || 1.0;
@@ -1855,7 +1962,9 @@
       }
     }
 
-    // === Font Formatting & Page Styling ===
+    // ----------------------------------------------------
+    // Font formatting & Page Styling
+    // ----------------------------------------------------
     function adjustFontSize(delta) {
       readingFontSize = Math.max(70, Math.min(200, readingFontSize + delta));
       document.getElementById('fontSizeDisplay').innerText = readingFontSize + '%';
@@ -1897,7 +2006,9 @@
       }
     }
 
-    // === LocalStorage Reading Progress Persistence ===
+    // ----------------------------------------------------
+    // LocalStorage Reading Progress Persistence
+    // ----------------------------------------------------
     function saveProgress(bookTitle, chapterIndex, blockIndex) {
       if (!bookTitle) return;
       const progress = { chapterIndex, blockIndex };
@@ -1910,7 +2021,9 @@
       return data ? JSON.parse(data) : null;
     }
 
-    // === UI Notifications & Reading Mode Controls ===
+    // ----------------------------------------------------
+    // New Features: 2 Reading Modes & Google Drive
+    // ----------------------------------------------------
 
     // Show Notification Toast
     function showNotification(message, type = 'success') {
@@ -1988,7 +2101,9 @@
       lucide.createIcons();
     }
 
-    // === IndexedDB Local Library Storage ===
+    // ----------------------------------------------------
+    // IndexedDB Local Library Storage
+    // ----------------------------------------------------
     const DB_NAME = 'LocalLibraryDB';
     const DB_VERSION = 1;
     const STORE_NAME = 'books';
@@ -2082,7 +2197,9 @@
       });
     }
 
-    // === Multiple File & Folder Upload Handlers ===
+    // ----------------------------------------------------
+    // Multiple Files & Folder Upload Handlers
+    // ----------------------------------------------------
     function triggerFileInput(type) {
       if (type === 'file') {
         document.getElementById('epubInput').click();
@@ -2276,7 +2393,9 @@
       }
     }
 
-    // === Library View Switching & Bookshelf Listing ===
+    // ----------------------------------------------------
+    // Library View Switching & Bookshelf Listing
+    // ----------------------------------------------------
     function showLibraryView() {
       document.getElementById('uploadDropzone').classList.remove('hidden');
       document.getElementById('localLibraryContainer').classList.remove('hidden');
@@ -2486,18 +2605,14 @@
       }
     }
 
-    // === Utility Helpers ===
+
+
     function escapeHtml(str) {
       if (!str) return '';
-      return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#039;');
+      return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
     }
 
-    // === Focus Mode ===
+    // Toggle Focus Mode
     function toggleFocusMode(active) {
       isFocusMode = active;
       if (active) {
@@ -2512,28 +2627,9 @@
     window.addEventListener('load', () => {
       // Restore reading mode
       setReadingMode(readingMode, false);
+      
 
-      // Restore FPT.AI settings from localStorage
-      if (useFptAi) {
-        const btn = document.getElementById('fptaiToggleBtn');
-        const panel = document.getElementById('fptaiSettingsPanel');
-        if (btn) { btn.className = 'px-2.5 py-1 rounded-md text-[10px] font-bold transition-all border bg-amber-600 text-white border-amber-500'; btn.innerText = 'Đang bật'; }
-        if (panel) { panel.classList.remove('hidden'); panel.classList.add('flex'); }
-      }
-      if (fptAiApiKey) {
-        const keyInput = document.getElementById('fptaiApiKeyInput');
-        if (keyInput) keyInput.value = fptAiApiKey;
-      }
-      const savedFptVoice = localStorage.getItem('fptai_voice');
-      if (savedFptVoice) { const s = document.getElementById('fptaiVoiceSelect'); if (s) s.value = savedFptVoice; }
-      const savedFptSpeed = localStorage.getItem('fptai_speed');
-      if (savedFptSpeed) {
-        const r = document.getElementById('fptaiSpeedRange');
-        const v = document.getElementById('fptaiSpeedVal');
-        if (r) r.value = savedFptSpeed;
-        if (v) v.innerText = savedFptSpeed;
-      }
-
+      
       // Initialize IndexedDB and load last active book or library list
       openDB().then(async () => {
         await refreshLocalLibraryList();
@@ -2602,6 +2698,20 @@
         }
       });
     });
+
+    function goToPrevChapter() {
+      if (currentChapterIdx > 0) {
+        loadChapter(currentChapterIdx - 1);
+      }
+    }
+
+    function goToNextChapter() {
+      if (currentChapterIdx < chaptersData.length - 1) {
+        loadChapter(currentChapterIdx + 1);
+      }
+    }
+
+  
   </script>
 </body>
 </html>
