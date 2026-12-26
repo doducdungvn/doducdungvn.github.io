@@ -2143,6 +2143,103 @@ input[type="range"]::-moz-range-thumb {
   gap: 5px;
 }
 
+/* Mobile Quick Filter & Save Dock (shown directly after capture on <= 960px) */
+.mobile-filter-dock {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -6px 24px rgba(15, 23, 42, 0.12);
+  padding: 8px 8px 9px;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 18;
+}
+
+.mobile-filter-dock.visible {
+  display: flex;
+}
+
+.mob-filter-strip {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 7px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 2px;
+  scrollbar-width: none;
+}
+
+.mob-filter-strip::-webkit-scrollbar { display: none; }
+
+.mob-filter-chip {
+  flex: 0 0 68px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9px;
+  border: 1.5px solid var(--border);
+  background: var(--bg-surface-2);
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s;
+}
+
+.mob-filter-chip.active {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.mob-filter-thumb {
+  width: 100%;
+  height: 44px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: #FFFFFF;
+}
+
+.mob-filter-thumb canvas {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  display: block;
+}
+
+.mob-filter-name {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.mob-dock-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mob-dock-actions .btn {
+  width: 100%;
+  height: 38px;
+  padding: 0 4px;
+  font-size: 11.5px;
+  font-weight: 600;
+  gap: 4px;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+
+@media (min-width: 961px) {
+  .mobile-filter-dock { display: none !important; }
+}
+
 @media (max-width: 960px) {
   .mobile-crop-fab { gap: 5px; padding: 4px 5px; }
   .mobile-crop-fab.visible { display: inline-flex; }
@@ -2489,6 +2586,50 @@ input[type="range"]::-moz-range-thumb {
         </button>
       </div>
 
+      <!-- Mobile Quick Filter & Save Dock (shown directly after capture on <= 960px) -->
+      <div class="mobile-filter-dock" id="mobileFilterDock">
+        <div class="mob-filter-strip" id="mobFilterStrip">
+          <button type="button" class="mob-filter-chip" data-mob-filter="original">
+            <div class="mob-filter-thumb"><canvas id="mfp-original" width="84" height="56"></canvas></div>
+            <span class="mob-filter-name">Ảnh gốc</span>
+          </button>
+          <button type="button" class="mob-filter-chip active" data-mob-filter="magic">
+            <div class="mob-filter-thumb"><canvas id="mfp-magic" width="84" height="56"></canvas></div>
+            <span class="mob-filter-name">Magic</span>
+          </button>
+          <button type="button" class="mob-filter-chip" data-mob-filter="bw">
+            <div class="mob-filter-thumb"><canvas id="mfp-bw" width="84" height="56"></canvas></div>
+            <span class="mob-filter-name">Đen trắng</span>
+          </button>
+          <button type="button" class="mob-filter-chip" data-mob-filter="gray">
+            <div class="mob-filter-thumb"><canvas id="mfp-gray" width="84" height="56"></canvas></div>
+            <span class="mob-filter-name">Thang xám</span>
+          </button>
+          <button type="button" class="mob-filter-chip" data-mob-filter="lighten">
+            <div class="mob-filter-thumb"><canvas id="mfp-lighten" width="84" height="56"></canvas></div>
+            <span class="mob-filter-name">Làm sáng</span>
+          </button>
+          <button type="button" class="mob-filter-chip" data-mob-filter="shadow">
+            <div class="mob-filter-thumb"><canvas id="mfp-shadow" width="84" height="56"></canvas></div>
+            <span class="mob-filter-name">Khử bóng</span>
+          </button>
+        </div>
+        <div class="mob-dock-actions">
+          <button type="button" class="btn btn-danger" id="btnDockRetake">
+            <svg class="icon icon-sm"><use href="#i-rot-l"/></svg>Chụp lại
+          </button>
+          <button type="button" class="btn btn-secondary" id="btnDockCrop">
+            <svg class="icon icon-sm"><use href="#i-crop"/></svg>Cắt viền
+          </button>
+          <button type="button" class="btn btn-secondary" id="btnDockAddCam">
+            <svg class="icon icon-sm"><use href="#i-camera"/></svg>Chụp thêm
+          </button>
+          <button type="button" class="btn btn-primary" id="btnDockSave">
+            <svg class="icon icon-sm"><use href="#i-download"/></svg>Lưu
+          </button>
+        </div>
+      </div>
+
       <!-- Floating Bottom Viewport Controls -->
       <div class="stage-toolbar hidden" id="stageToolbar">
         <button type="button" class="btn btn-ghost btn-icon" id="btnZoomOut" title="Thu nhỏ (-)">
@@ -2666,6 +2807,9 @@ input[type="range"]::-moz-range-thumb {
           <div class="sep-line"></div>
           <button type="button" class="btn btn-secondary btn-full" id="btnApplyFilterAll">
             <svg class="icon icon-sm"><use href="#i-layers"/></svg>Áp dụng bộ lọc này cho tất cả trang
+          </button>
+          <button type="button" class="btn btn-primary btn-full" id="btnFilterSave" style="height:38px;font-weight:600;">
+            <svg class="icon icon-sm"><use href="#i-download"/></svg>Lưu / Chia sẻ tài liệu
           </button>
         </section>
 
@@ -3151,38 +3295,45 @@ input[type="range"]::-moz-range-thumb {
 <div class="modal-backdrop" id="exportModal" role="dialog" aria-modal="true" aria-label="Xuất tài liệu">
   <div class="modal">
     <div class="modal-header">
-      <div class="modal-title"><svg class="icon"><use href="#i-download"/></svg>Xuất tệp chuẩn in ấn</div>
+      <div class="modal-title"><svg class="icon"><use href="#i-download"/></svg>Lưu & Chia sẻ tài liệu</div>
       <button type="button" class="btn btn-ghost btn-icon btn-sm" data-close-modal="exportModal"><svg class="icon"><use href="#i-x"/></svg></button>
     </div>
     <div class="modal-body">
       <div class="segmented" id="exportTabSeg">
-        <button type="button" class="seg-btn active" data-exp-tab="pdf"><svg class="icon icon-sm"><use href="#i-file"/></svg>Xuất PDF đa trang</button>
-        <button type="button" class="seg-btn" data-exp-tab="img"><svg class="icon icon-sm"><use href="#i-layers"/></svg>Xuất Ảnh / ZIP</button>
+        <button type="button" class="seg-btn active" data-exp-tab="pdf"><svg class="icon icon-sm"><use href="#i-file"/></svg>Lưu PDF (Đơn / Nhiều)</button>
+        <button type="button" class="seg-btn" data-exp-tab="img"><svg class="icon icon-sm"><use href="#i-layers"/></svg>Lưu Ảnh (JPG / PNG)</button>
       </div>
 
       <div class="field">
-        <label for="expFileName">Tên tệp xuất ra</label>
+        <label for="expFileName">Tên tệp lưu</label>
         <input type="text" id="expFileName" class="input" placeholder="Tai_lieu_scan">
       </div>
 
       <!-- PDF Options -->
       <div id="expPdfPane" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="field">
+          <label for="expPdfScope">Số trang đưa vào tệp PDF</label>
+          <select id="expPdfScope" class="select">
+            <option value="single">Chỉ trang hiện tại (Đơn ảnh — 1 trang)</option>
+            <option value="all" selected>Tất cả các trang (Nhiều ảnh — 1 tệp PDF)</option>
+          </select>
+        </div>
         <div class="grid-2">
           <div class="field">
             <label for="expPaperSize">Khổ giấy</label>
             <select id="expPaperSize" class="select">
-              <option value="a4" selected>A4 (210 × 297 mm)</option>
-              <option value="a5">A5 (148 × 210 mm)</option>
-              <option value="letter">Letter (216 × 279 mm)</option>
-              <option value="fit">Khớp kích thước ảnh</option>
+              <option value="a4" selected>A4</option>
+              <option value="a5">A5</option>
+              <option value="letter">Letter</option>
+              <option value="fit">Khớp ảnh</option>
             </select>
           </div>
           <div class="field">
             <label for="expOrientation">Hướng giấy</label>
             <select id="expOrientation" class="select">
-              <option value="auto" selected>Tự động theo ảnh</option>
-              <option value="portrait">Dọc (Portrait)</option>
-              <option value="landscape">Ngang (Landscape)</option>
+              <option value="auto" selected>Tự động</option>
+              <option value="portrait">Dọc</option>
+              <option value="landscape">Ngang</option>
             </select>
           </div>
         </div>
@@ -3190,21 +3341,21 @@ input[type="range"]::-moz-range-thumb {
           <div class="field">
             <label for="expMargin">Căn lề</label>
             <select id="expMargin" class="select">
-              <option value="0" selected>Không lề (0 mm)</option>
-              <option value="5">Lề hẹp (5 mm)</option>
-              <option value="10">Lề chuẩn (10 mm)</option>
+              <option value="0" selected>Không lề</option>
+              <option value="5">Lề 5 mm</option>
+              <option value="10">Lề 10 mm</option>
             </select>
           </div>
           <div class="field">
-            <label for="expQuality">Chất lượng & dung lượng</label>
+            <label for="expQuality">Chất lượng</label>
             <select id="expQuality" class="select">
-              <option value="high" selected>Cao (In ấn sắc nét)</option>
-              <option value="medium">Trung bình (Cân bằng)</option>
-              <option value="low">Nhẹ (Gửi Zalo / Email)</option>
+              <option value="high" selected>Cao (In ấn)</option>
+              <option value="medium">Trung bình</option>
+              <option value="low">Nhẹ (Zalo)</option>
             </select>
           </div>
         </div>
-        <div class="field">
+        <div class="field" id="expNupField">
           <label for="expPagesPerSheet">Bố cục ghép trang (N-up)</label>
           <select id="expPagesPerSheet" class="select">
             <option value="1" selected>1 ảnh / 1 mặt giấy (Mặc định)</option>
@@ -3219,11 +3370,11 @@ input[type="range"]::-moz-range-thumb {
           </label>
           <span class="nup-summary" id="expNupSummary">0 ảnh → 0 mặt giấy</span>
         </div>
-        <button type="button" class="btn btn-primary btn-full" id="btnDoExportPdf" style="height:38px;font-weight:600;">
-          <svg class="icon icon-sm"><use href="#i-download"/></svg>Tải xuống tệp PDF
+        <button type="button" class="btn btn-primary btn-full" id="btnDoExportPdf" style="height:40px;font-weight:600;">
+          <svg class="icon icon-sm"><use href="#i-download"/></svg>Lưu PDF vào máy / chọn thư mục
         </button>
-        <button type="button" class="btn btn-secondary btn-full hidden" id="btnSharePdf" style="height:38px;">
-          <svg class="icon icon-sm"><use href="#i-share"/></svg>Chia sẻ PDF nhanh
+        <button type="button" class="btn btn-secondary btn-full hidden" id="btnSharePdf" style="height:40px;">
+          <svg class="icon icon-sm"><use href="#i-share"/></svg>Chia sẻ PDF (Zalo, Drive, Mail...)
         </button>
       </div>
 
@@ -3236,14 +3387,14 @@ input[type="range"]::-moz-range-thumb {
             <option value="png">PNG (không nén suy hao)</option>
           </select>
         </div>
-        <button type="button" class="btn btn-secondary btn-full" id="btnExportCurrentImg" style="height:36px;">
-          <svg class="icon icon-sm"><use href="#i-download"/></svg>Tải trang hiện tại
+        <button type="button" class="btn btn-primary btn-full" id="btnExportCurrentImg" style="height:40px;font-weight:600;">
+          <svg class="icon icon-sm"><use href="#i-download"/></svg>Lưu ảnh trang hiện tại vào máy
         </button>
-        <button type="button" class="btn btn-secondary btn-full hidden" id="btnShareImg" style="height:36px;">
-          <svg class="icon icon-sm"><use href="#i-share"/></svg>Chia sẻ ảnh trang hiện tại
+        <button type="button" class="btn btn-secondary btn-full hidden" id="btnShareImg" style="height:40px;">
+          <svg class="icon icon-sm"><use href="#i-share"/></svg>Chia sẻ / Lưu vào Ảnh (Zalo, Thư viện...)
         </button>
-        <button type="button" class="btn btn-primary btn-full" id="btnExportAllZip" style="height:38px;font-weight:600;">
-          <svg class="icon icon-sm"><use href="#i-layers"/></svg>Tải toàn bộ các trang (.zip)
+        <button type="button" class="btn btn-secondary btn-full" id="btnExportAllZip" style="height:40px;">
+          <svg class="icon icon-sm"><use href="#i-layers"/></svg>Lưu toàn bộ các trang (.zip)
         </button>
       </div>
     </div>
@@ -5265,12 +5416,22 @@ function closeMobileDrawers() {
 
 function updateMobileCropFab() {
   const fab = getEl('mobileCropFab');
-  if (!fab) return;
+  const filterDock = getEl('mobileFilterDock');
   const page = getActivePage();
   const drawerOpen = getEl('panelLeft').classList.contains('drawer-open') ||
                      getEl('panelRight').classList.contains('drawer-open');
-  const show = !!(page && state.activeTab === 'crop' && !drawerOpen);
-  fab.classList.toggle('visible', show);
+  if (fab) {
+    fab.classList.toggle('visible', !!(page && state.activeTab === 'crop' && !drawerOpen));
+  }
+  if (filterDock) {
+    filterDock.classList.toggle('visible', !!(page && state.activeTab === 'filter' && !drawerOpen));
+  }
+  // Hide floating zoom bar on mobile when live filter dock is shown to prevent clutter
+  const toolbarEl = getEl('stageToolbar');
+  if (toolbarEl && page) {
+    const hideForDock = window.innerWidth <= 960 && state.activeTab === 'filter' && !drawerOpen;
+    toolbarEl.classList.toggle('hidden', hideForDock);
+  }
 }
 
 function updateStageBadge() {
@@ -5396,7 +5557,9 @@ async function renderMainCanvas() {
   const pad = isMob ? 18 : 42;
   const topPad = isMob ? 46 : 42;
   const fabShown = isMob && getEl('mobileCropFab')?.classList.contains('visible');
-  const bottomPad = isMob ? (fabShown ? 148 : 66) : 66;
+  const filterDockShown = isMob && getEl('mobileFilterDock')?.classList.contains('visible');
+  const bottomPad = isMob ? (fabShown ? 148 : (filterDockShown ? 164 : 66)) : 66;
+  toolbarEl.classList.toggle('hidden', !!filterDockShown);
   const availW = Math.max(100, cw - pad * 2);
   const availH = Math.max(100, ch - topPad - bottomPad);
   const baseScale = Math.min(availW / srcCanvas.width, availH / srcCanvas.height);
@@ -6260,9 +6423,12 @@ function syncInspectorToPage() {
     return;
   }
 
-  // Filter & Deskew
+  // Filter & Deskew (sync both desktop inspector and mobile live filter dock)
   document.querySelectorAll('#filterGrid .filter-card').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.filter === page.filter);
+  });
+  document.querySelectorAll('#mobFilterStrip .mob-filter-chip').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.mobFilter === page.filter);
   });
   const fa = Number(page.fineAngle) || 0;
   getEl('rngFineAngle').value = fa;
@@ -6321,12 +6487,19 @@ function updateFilterPreviews(page) {
   small.getContext('2d').drawImage(src, 0, 0, pw, ph);
 
   for (const fname of filterPreviewNames) {
-    const target = getEl(`fp-${fname}`);
-    if (!target) continue;
     const processed = applyFilterAndAdjustments(small, fname, 0, 0, 0);
-    target.width = pw;
-    target.height = ph;
-    target.getContext('2d').drawImage(processed, 0, 0);
+    const target = getEl(`fp-${fname}`);
+    if (target) {
+      target.width = pw;
+      target.height = ph;
+      target.getContext('2d').drawImage(processed, 0, 0);
+    }
+    const mobTarget = getEl(`mfp-${fname}`);
+    if (mobTarget) {
+      mobTarget.width = pw;
+      mobTarget.height = ph;
+      mobTarget.getContext('2d').drawImage(processed, 0, 0);
+    }
   }
 }
 
@@ -6387,6 +6560,22 @@ async function addPageFromDataUrl(dataUrl, opts = {}) {
       if (quads.length > 0) page.corners = quads[0].map(p => ({ ...p }));
     } catch (e) {
       console.warn('Auto-detect bỏ qua:', e);
+    }
+  }
+
+  if (opts.autoStraighten) {
+    try {
+      const rawWarped = warpPerspective(cache.orientedCanvas, page.corners);
+      cache.rawWarpedCanvas = rawWarped;
+      cache.rawWarpedKey = `0_0_0|${page.corners.map(c => `${c.x.toFixed(4)},${c.y.toFixed(4)}`).join(';')}`;
+      const skew = detectContentSkewAngle(rawWarped);
+      if (Math.abs(skew) >= 0.8 && Math.abs(skew) <= 20) {
+        page.fineAngle = Math.round(-skew * 2) / 2;
+      }
+      cache.warpedCanvas = null;
+      cache.warpedKey = '';
+    } catch (e) {
+      console.warn('Auto-straighten bỏ qua:', e);
     }
   }
 
@@ -6842,14 +7031,26 @@ async function closeCameraModal(commitBatch = true) {
     showLoading('Đang xử lý ảnh chụp...', `0 / ${camBatchCaptures.length}`, 0);
     try {
       for (let i = 0; i < camBatchCaptures.length; i++) {
-        showLoading('Đang xử lý ảnh chụp...', `Ảnh ${i + 1} / ${camBatchCaptures.length}`, Math.round(((i + 0.5) / camBatchCaptures.length) * 100));
-        await addPageFromDataUrl(camBatchCaptures[i], { autoDetect: true, filter: 'magic', select: true });
+        showLoading('Đang xử lý & lọc màu...', `Ảnh ${i + 1} / ${camBatchCaptures.length}`, Math.round(((i + 0.5) / camBatchCaptures.length) * 100));
+        await addPageFromDataUrl(camBatchCaptures[i], {
+          autoDetect: true,
+          autoStraighten: true,
+          filter: 'magic',
+          select: true
+        });
       }
       renderPageList();
       syncInspectorToPage();
+      // Jump straight to live filter strip so user picks filter immediately and saves!
+      setActiveTab('filter', false);
+      const active = getActivePage();
+      if (active) {
+        await ensurePageImages(active, true);
+        updateFilterPreviews(active);
+      }
       fitView();
       await saveSessionNow();
-      showToast(`Đã thêm ${camBatchCaptures.length} ảnh chụp`, 'ok');
+      showToast('Chọn bộ lọc phía dưới rồi nhấn Lưu', 'ok', 2800);
     } finally {
       hideLoading();
       camBatchCaptures = [];
@@ -7381,20 +7582,75 @@ function canvasToBlob(canvas, mime, quality) {
   return new Promise((resolve) => canvas.toBlob(resolve, mime, quality));
 }
 
+async function saveBlobSmart(blob, filename, mime, ext) {
+  if (typeof window.showSaveFilePicker === 'function') {
+    try {
+      const handle = await window.showSaveFilePicker({
+        suggestedName: filename,
+        types: [{
+          description: ext.toUpperCase(),
+          accept: { [mime]: [`.${ext}`] }
+        }]
+      });
+      const writable = await handle.createWritable();
+      await writable.write(blob);
+      await writable.close();
+      return { saved: true, cancelled: false };
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        return { saved: false, cancelled: true };
+      }
+      console.warn('showSaveFilePicker fallback:', err);
+    }
+  }
+  downloadBlob(blob, filename);
+  return { saved: true, cancelled: false };
+}
+
+function getSelectedPdfPages() {
+  const scope = getEl('expPdfScope')?.value || 'all';
+  if (scope === 'single') {
+    const active = getActivePage();
+    return active ? [active] : [];
+  }
+  return state.pages;
+}
+
+function syncExportModalUI() {
+  const total = state.pages.length;
+  const scopeSel = getEl('expPdfScope');
+  if (scopeSel) {
+    const allOpt = scopeSel.querySelector('option[value="all"]');
+    if (allOpt) allOpt.textContent = `Tất cả ${total} trang (Nhiều ảnh — 1 tệp PDF)`;
+  }
+  const zipBtn = getEl('btnExportAllZip');
+  if (zipBtn) {
+    zipBtn.innerHTML = `<svg class="icon icon-sm"><use href="#i-layers"/></svg>Lưu toàn bộ ${total} ảnh (.zip)`;
+    zipBtn.disabled = total === 0;
+  }
+  updateNupSummary();
+}
+
 function updateNupSummary() {
-  const perSheet = Number(getEl('expPagesPerSheet')?.value) || 1;
+  const scope = getEl('expPdfScope')?.value || 'all';
+  const nupField = getEl('expNupField');
   const optBox = getEl('expNupOptions');
   const summary = getEl('expNupSummary');
   if (!optBox || !summary) return;
+  if (scope === 'single') {
+    if (nupField) nupField.classList.add('hidden');
+    optBox.classList.add('hidden');
+    return;
+  }
+  if (nupField) nupField.classList.remove('hidden');
+  const perSheet = Number(getEl('expPagesPerSheet')?.value) || 1;
   if (perSheet <= 1) {
     optBox.classList.add('hidden');
     return;
   }
   optBox.classList.remove('hidden');
   let paper = getEl('expPaperSize').value;
-  if (paper === 'fit') {
-    paper = 'a4';
-  }
+  if (paper === 'fit') paper = 'a4';
   const paperLabel = paper === 'letter' ? 'Letter' : paper.toUpperCase();
   const total = state.pages.length;
   const sheets = Math.ceil(total / perSheet);
@@ -7406,7 +7662,9 @@ function updateNupSummary() {
 }
 
 async function buildPdfBlobAndName() {
-  if (state.pages.length === 0) {
+  const scope = getEl('expPdfScope')?.value || 'all';
+  const pagesToExport = getSelectedPdfPages();
+  if (pagesToExport.length === 0) {
     throw new Error('Chưa có trang nào để xuất PDF');
   }
   if (!window.jspdf || !window.jspdf.jsPDF) {
@@ -7418,7 +7676,7 @@ async function buildPdfBlobAndName() {
   const orientPref = getEl('expOrientation').value;
   const marginMm = Number(getEl('expMargin').value) || 0;
   const qualityPref = getEl('expQuality').value;
-  const perSheet = Number(getEl('expPagesPerSheet')?.value) || 1;
+  const perSheet = scope === 'single' ? 1 : (Number(getEl('expPagesPerSheet')?.value) || 1);
   const drawBorder = !!getEl('expGridBorder')?.checked;
 
   const qMap = {
@@ -7435,6 +7693,9 @@ async function buildPdfBlobAndName() {
   };
 
   let pdf = null;
+  const singleIdx = scope === 'single'
+    ? (state.pages.findIndex(p => p.id === pagesToExport[0].id) + 1)
+    : 0;
 
   if (perSheet === 2 || perSheet === 4) {
     const base = paperSizes[paper] || paperSizes.a4;
@@ -7449,7 +7710,7 @@ async function buildPdfBlobAndName() {
     const cellH = (ph - outerM * 2 - gap * (rows - 1)) / rows;
     const cellMaxDim = perSheet === 4 ? Math.min(cfg.maxDim, 1400) : Math.min(cfg.maxDim, 1800);
 
-    for (let s = 0; s < state.pages.length; s += perSheet) {
+    for (let s = 0; s < pagesToExport.length; s += perSheet) {
       if (!pdf) {
         pdf = new jsPDF({ orientation: pageOrient, unit: 'mm', format: [pw, ph], compress: true });
       } else {
@@ -7458,13 +7719,13 @@ async function buildPdfBlobAndName() {
 
       for (let k = 0; k < perSheet; k++) {
         const idx = s + k;
-        if (idx >= state.pages.length) break;
+        if (idx >= pagesToExport.length) break;
         showLoading(
           `Đang ghép PDF (${perSheet} ảnh/mặt)...`,
-          `Đang xử lý ảnh ${idx + 1} / ${state.pages.length}`,
-          Math.round(((idx + 0.3) / state.pages.length) * 100)
+          `Đang xử lý ảnh ${idx + 1} / ${pagesToExport.length}`,
+          Math.round(((idx + 0.3) / pagesToExport.length) * 100)
         );
-        const c = await renderFinalPageCanvas(state.pages[idx], cellMaxDim);
+        const c = await renderFinalPageCanvas(pagesToExport[idx], cellMaxDim);
         const imgData = c.toDataURL('image/jpeg', cfg.jpeg);
         const imgRatio = c.width / Math.max(1, c.height);
 
@@ -7490,14 +7751,13 @@ async function buildPdfBlobAndName() {
         }
       }
     }
-    const suffix = perSheet > 1 ? `_${perSheet}up` : '';
-    const filename = `${getExportBaseName()}${suffix}.pdf`;
+    const filename = `${getExportBaseName()}_${perSheet}up.pdf`;
     return { pdf, blob: pdf.output('blob'), filename };
   }
 
-  for (let i = 0; i < state.pages.length; i++) {
-    showLoading('Đang tạo tệp PDF...', `Đang xuất trang ${i + 1} / ${state.pages.length}`, Math.round(((i + 0.3) / state.pages.length) * 100));
-    const c = await renderFinalPageCanvas(state.pages[i], cfg.maxDim);
+  for (let i = 0; i < pagesToExport.length; i++) {
+    showLoading('Đang tạo tệp PDF...', `Đang xuất trang ${i + 1} / ${pagesToExport.length}`, Math.round(((i + 0.3) / pagesToExport.length) * 100));
+    const c = await renderFinalPageCanvas(pagesToExport[i], cfg.maxDim);
     const imgData = c.toDataURL('image/jpeg', cfg.jpeg);
     const imgRatio = c.width / Math.max(1, c.height);
 
@@ -7539,26 +7799,30 @@ async function buildPdfBlobAndName() {
     const y = (ph - drawH) / 2;
     pdf.addImage(imgData, 'JPEG', x, y, drawW, drawH, undefined, 'FAST');
   }
-  const filename = `${getExportBaseName()}.pdf`;
+  const filename = scope === 'single'
+    ? `${getExportBaseName()}_Trang_${singleIdx || 1}.pdf`
+    : `${getExportBaseName()}.pdf`;
   return { pdf, blob: pdf.output('blob'), filename };
 }
 
 async function exportPdfDocument() {
   if (state.pages.length === 0) {
-    showToast('Chưa có trang nào để xuất PDF', 'warn');
+    showToast('Chưa có trang nào để lưu PDF', 'warn');
     return;
   }
-  showLoading('Đang tạo tệp PDF...', `0 / ${state.pages.length} trang`, 0);
+  showLoading('Đang tạo tệp PDF...', 'Vui lòng chờ...', 0);
   try {
-    const { pdf, filename } = await buildPdfBlobAndName();
-    pdf.save(filename);
-    getEl('exportModal').classList.remove('open');
-    showToast(`Đã tải xuống ${filename}`, 'ok');
-  } catch (err) {
-    console.error(err);
-    showToast(`Lỗi xuất PDF: ${err.message}`, 'error');
-  } finally {
+    const { blob, filename } = await buildPdfBlobAndName();
     hideLoading();
+    const res = await saveBlobSmart(blob, filename, 'application/pdf', 'pdf');
+    if (!res.cancelled) {
+      getEl('exportModal').classList.remove('open');
+      showToast(`Đã lưu ${filename}`, 'ok');
+    }
+  } catch (err) {
+    hideLoading();
+    console.error(err);
+    showToast(`Lỗi lưu PDF: ${err.message}`, 'error');
   }
 }
 
@@ -7626,15 +7890,20 @@ async function exportCurrentPageImage() {
   showLoading('Đang xuất hình ảnh...', page.id, null);
   try {
     const c = await renderFinalPageCanvas(page, 2200);
-    const blob = await canvasToBlob(c, isPng ? 'image/png' : 'image/jpeg', 0.93);
+    const mime = isPng ? 'image/png' : 'image/jpeg';
+    const ext = isPng ? 'png' : 'jpg';
+    const blob = await canvasToBlob(c, mime, 0.93);
     const idx = state.pages.findIndex(p => p.id === page.id) + 1;
-    const filename = `${getExportBaseName()}_Trang_${idx}.${isPng ? 'png' : 'jpg'}`;
-    downloadBlob(blob, filename);
-    showToast(`Đã tải xuống ${filename}`, 'ok');
-  } catch (err) {
-    showToast(`Lỗi xuất ảnh: ${err.message}`, 'error');
-  } finally {
+    const filename = `${getExportBaseName()}_Trang_${idx}.${ext}`;
     hideLoading();
+    const res = await saveBlobSmart(blob, filename, mime, ext);
+    if (!res.cancelled) {
+      getEl('exportModal').classList.remove('open');
+      showToast(`Đã lưu ${filename}`, 'ok');
+    }
+  } catch (err) {
+    hideLoading();
+    showToast(`Lỗi lưu ảnh: ${err.message}`, 'error');
   }
 }
 
@@ -7664,9 +7933,12 @@ async function exportAllPagesZip() {
     }
     showLoading('Đang hoàn tất nén ZIP...', 'Vui lòng chờ...', 95);
     const zipBlob = await zip.generateAsync({ type: 'blob' });
-    downloadBlob(zipBlob, `${baseName}.zip`);
-    getEl('exportModal').classList.remove('open');
-    showToast(`Đã tải xuống ${baseName}.zip`, 'ok');
+    hideLoading();
+    const res = await saveBlobSmart(zipBlob, `${baseName}.zip`, 'application/zip', 'zip');
+    if (!res.cancelled) {
+      getEl('exportModal').classList.remove('open');
+      showToast(`Đã lưu ${baseName}.zip`, 'ok');
+    }
   } catch (err) {
     showToast(`Lỗi nén ZIP: ${err.message}`, 'error');
   } finally {
@@ -7870,12 +8142,21 @@ function bindEvents() {
   bindIdCropEvents('front');
   bindIdCropEvents('back');
 
-  // Export Modal
-  getEl('btnOpenExport').addEventListener('click', () => {
+  // Export / Save & Share Modal
+  const openSaveModal = () => {
+    if (state.pages.length === 0) {
+      showToast('Chưa có ảnh nào để lưu', 'warn');
+      return;
+    }
     getEl('expFileName').value = state.docTitle || 'Tai_lieu_scan';
-    updateNupSummary();
+    getEl('expPdfScope').value = state.pages.length > 1 ? 'all' : 'single';
+    syncExportModalUI();
     getEl('exportModal').classList.add('open');
-  });
+  };
+  getEl('btnOpenExport').addEventListener('click', openSaveModal);
+  getEl('btnFilterSave').addEventListener('click', openSaveModal);
+  getEl('btnDockSave').addEventListener('click', openSaveModal);
+  getEl('expPdfScope').addEventListener('change', updateNupSummary);
   getEl('expPagesPerSheet').addEventListener('change', () => {
     const perSheet = Number(getEl('expPagesPerSheet').value) || 1;
     if (perSheet > 1 && getEl('expPaperSize').value === 'fit') {
@@ -7901,7 +8182,7 @@ function bindEvents() {
   getEl('btnExportCurrentImg').addEventListener('click', exportCurrentPageImage);
   getEl('btnExportAllZip').addEventListener('click', exportAllPagesZip);
 
-  // Mobile quick crop pill buttons
+  // Mobile quick crop pill & filter dock buttons
   const retakeActivePage = () => {
     const page = getActivePage();
     if (page) deletePage(page.id);
@@ -7909,8 +8190,30 @@ function bindEvents() {
   };
   getEl('btnMobRetake').addEventListener('click', retakeActivePage);
   getEl('btnCropRetake').addEventListener('click', retakeActivePage);
+  getEl('btnDockRetake').addEventListener('click', retakeActivePage);
+  getEl('btnDockCrop').addEventListener('click', () => setActiveTab('crop', false));
+  getEl('btnDockAddCam').addEventListener('click', () => openCameraModal('pages'));
   getEl('btnMobAutoDetect').addEventListener('click', () => getEl('btnAutoDetect').click());
   getEl('btnMobApplyCrop').addEventListener('click', () => getEl('btnApplyCrop').click());
+
+  // Mobile live filter strip clicks (sync with desktop filter grid)
+  document.querySelectorAll('#mobFilterStrip .mob-filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const page = getActivePage();
+      if (!page) return;
+      const f = chip.dataset.mobFilter;
+      page.filter = f;
+      document.querySelectorAll('#mobFilterStrip .mob-filter-chip').forEach(c => {
+        c.classList.toggle('active', c.dataset.mobFilter === f);
+      });
+      document.querySelectorAll('#filterGrid .filter-card').forEach(c => {
+        c.classList.toggle('active', c.dataset.filter === f);
+      });
+      scheduleThumbUpdate(page);
+      scheduleSave();
+      scheduleRender();
+    });
+  });
 
   // Swipe-down to close mobile bottom drawers
   document.querySelectorAll('.drawer-handle-bar').forEach(bar => {
@@ -7927,16 +8230,11 @@ function bindEvents() {
     bar.addEventListener('touchend', () => { startY = null; });
   });
 
-  // Show native Web Share buttons only when browser supports file sharing
-  try {
-    if (typeof navigator.share === 'function' && typeof navigator.canShare === 'function') {
-      const dummy = new File([''], 't.pdf', { type: 'application/pdf' });
-      if (navigator.canShare({ files: [dummy] })) {
-        getEl('btnSharePdf').classList.remove('hidden');
-        getEl('btnShareImg').classList.remove('hidden');
-      }
-    }
-  } catch (_) {}
+  // Show native Web Share buttons when supported (mobile Zalo/Drive/Photos/Mail share sheet)
+  if (typeof navigator.share === 'function') {
+    getEl('btnSharePdf').classList.remove('hidden');
+    getEl('btnShareImg').classList.remove('hidden');
+  }
 
   // Print
   getEl('btnPrint').addEventListener('click', printDocument);
@@ -8177,6 +8475,9 @@ function bindEvents() {
       page.filter = card.dataset.filter;
       document.querySelectorAll('#filterGrid .filter-card').forEach(c => c.classList.remove('active'));
       card.classList.add('active');
+      document.querySelectorAll('#mobFilterStrip .mob-filter-chip').forEach(c => {
+        c.classList.toggle('active', c.dataset.mobFilter === page.filter);
+      });
       scheduleThumbUpdate(page);
       scheduleSave();
       scheduleRender();
