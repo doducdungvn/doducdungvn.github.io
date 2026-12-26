@@ -565,6 +565,22 @@ final class ZServerEngine: ObservableObject {
             sendJSON(conn, status: 200, querySqlite(name, sql: sql)); return
         }
 
+        if p == "/api/stack/status" && m == "GET" {
+            sendJSON(conn, status: 200, [
+                "ok": true,
+                "platform": "ios",
+                "phpWasmSupported": true,
+                "php": ["installed": false, "version": NSNull()],
+                "apache": ["installed": false, "running": false, "port": 8082],
+                "mariadb": ["installed": false, "running": false, "port": 3306],
+                "phpmyadmin": ["installed": false],
+                "adminer": ["installed": false],
+                "phpAdmin": ["running": false, "port": 8089],
+                "installing": ["active": false, "progress": 0, "message": ""]
+            ])
+            return
+        }
+
         if p == "/api/terminal/exec" && m == "POST" {
             let cmd = ((bodyJson(req)["command"] as? String) ?? "").trimmingCharacters(in: .whitespaces)
             let out: String

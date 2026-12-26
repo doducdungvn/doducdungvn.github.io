@@ -38,8 +38,13 @@ Copy-Item -Path (Join-Path $root "zserver-agent.js") -Destination (Join-Path $pc
 Copy-Item -Path (Join-Path $root "README.md") -Destination (Join-Path $pcDist "README.md") -Force
 
 $exeSrc = Join-Path $root "apps\pc-windows\target\release\ZServerPro.exe"
+$exeDst = Join-Path $pcDist "ZServerPro.exe"
 if (Test-Path $exeSrc) {
-  Copy-Item -Path $exeSrc -Destination (Join-Path $pcDist "ZServerPro.exe") -Force
+  try {
+    Copy-Item -Path $exeSrc -Destination $exeDst -Force -ErrorAction Stop
+  } catch {
+    Write-Host "[INFO] ZServerPro.exe dang chay, bo qua ghi de file .exe (web UI va zserver-agent.js da duoc cap nhat)."
+  }
 }
 
 Write-Host "[OK] Synced web assets to PC, Android, and iOS 18."

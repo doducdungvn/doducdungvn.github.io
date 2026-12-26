@@ -19,6 +19,7 @@
   const TAB_TITLES = {
     dashboard: 'Tổng quan',
     hosts: 'Web Hosts',
+    stack: 'PHP & Stack',
     files: 'Tệp & Code',
     webdav: 'WebDAV',
     db: 'Database',
@@ -71,6 +72,15 @@
       body: ''
     },
     apiResp: null,
+    // PHP / Apache / MariaDB / phpMyAdmin Stack
+    stack: null,
+    stackPoll: null,
+    phpEnginePref: 'auto', // 'auto' | 'wasm' | 'native'
+    phpCode: `<?php\necho "Xin chào từ PHP " . phpversion() . "!\\n";\necho "Thời gian: " . date('Y-m-d H:i:s') . "\\n";\necho "Hệ điều hành: " . PHP_OS . "\\n";`,
+    phpOutput: '',
+    phpOutMode: 'text', // 'text' | 'html'
+    phpRunning: false,
+    phpWasmInstance: null,
     // Refresh timer
     pollTimer: null
   };
@@ -510,6 +520,7 @@ code{color:#34d399}
     state.cron = cron.cron || { enabled: true, jobs: [] };
     state.backups = bks.backups || [];
     state.logs = logs.logs || [];
+    try { state.stack = await api('/api/stack/status'); } catch { state.stack = null; }
     if (state.hosts.length && !state.hosts.some((h) => h.id === state.fileRoot) && state.fileRoot !== 'htdocs') {
       state.fileRoot = state.hosts[0].id;
     }
@@ -545,13 +556,14 @@ code{color:#34d399}
     $('#pageTitle').textContent = TAB_TITLES[tab] || 'Z-Server Pro';
     $$('#sidebarNav .side-nav-btn').forEach((b) => b.classList.toggle('active', b.dataset.tab === tab));
     $$('#bottomNav .bottom-nav-btn').forEach((b) => {
-      const isMore = b.dataset.tab === '__more__' && ['webdav', 'terminal', 'cron', 'logs', 'settings'].includes(tab);
+      const isMore = b.dataset.tab === '__more__' && ['stack', 'webdav', 'terminal', 'cron', 'logs', 'settings'].includes(tab);
       b.classList.toggle('active', b.dataset.tab === tab || isMore);
     });
     render();
     window.scrollTo({ top: 0, behavior: 'instant' });
     if (tab === 'files') loadFileList();
     if (tab === 'db') loadDbTables();
+    if (tab === 'stack' && state.mode === 'live') refreshStackStatus();
   }
 
   function render() {
@@ -560,6 +572,7 @@ code{color:#34d399}
     switch (state.tab) {
       case 'dashboard': renderDashboard(main); break;
       case 'hosts': renderHosts(main); break;
+      case 'stack': renderStack(main); break;
       case 'files': renderFiles(main); break;
       case 'webdav': renderWebDav(main); break;
       case 'db': renderDb(main); break;
@@ -891,6 +904,251 @@ code{color:#34d399}
   }
 
   // ============================================================
+  // 2B. PHP / APACHE / MARIADB / PHPMYADMIN / PHP-WASM STACK
+  // ============================================================
+  async function refreshStackStatus() {
+    if (state.mode !== 'live') return;
+    try {
+      state.stack = await api('/api/stack/status');
+      if (state.tab === 'stack') renderStack($('#mainContent'));
+      if (state.stack && state.stack.installing && state.stack.installing.active) {
+        if (!state.stackPoll) {
+          state.stackPoll = setInterval(refreshStackStatus, 1200);
+        }
+      } else if (state.stackPoll) {
+        clearInterval(state.stackPoll);
+        state.stackPoll = null;
+      }
+    } catch {
+      state.stack = null;
+    }
+  }
+
+  function renderStack(el) {
+    const isLive = state.mode === 'live';
+    const sk = state.stack || {
+      platform: isLive ? 'unknown' : 'browser',
+      phpWasmSupported: true,
+      php: { installed: false, version: null },
+      apache: { installed: false, running: false, port: 8082 },
+      mariadb: { installed: false, running: false, port: 3306 },
+      phpmyadmin: { installed: false },
+      adminer: { installed: false },
+      phpAdmin: { running: false, port: 8089 },
+      installing: { active: false, progress: 0, message: '', error: null }
+    };
+    const lanIp = isLive && state.status ? state.status.network.primaryLanIp : '127.0.0.1';
+    const adminBase = `http://${lanIp}:${sk.phpAdmin?.port || 8089}`;
+    const isIosOrLocal = !isLive || sk.platform === 'ios';
+
+    el.innerHTML = `
+      <div class="space-y-4">
+        ${sk.installing?.active || sk.installing?.error ? `
+          <div class="card space-y-2" style="border-color:${sk.installing.error ? 'rgba(244,63,94,.5)' : 'rgba(16,185,129,.5)'}">
+            <div class="flex items-center justify-between gap-2 text-sm font-bold">
+              <span>${sk.installing.error ? '<i class="fa-solid fa-circle-exclamation text-danger mr-1"></i>' : '<i class="fa-solid fa-spinner fa-spin text-accent mr-1"></i>'}${esc(sk.installing.message || 'Đang cài đặt…')}</span>
+              <span class="font-mono-num text-accent">${sk.installing.progress || 0}%</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" style="width:${sk.installing.progress || 0}%"></div></div>
+          </div>
+        ` : ''}
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <!-- PHP 8 Card -->
+          <div class="card space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="status-dot ${sk.php.installed ? 'on' : 'warn'}"></span>
+                  <h3 class="font-extrabold text-base">PHP 8 (CGI + CLI)</h3>
+                  <span class="badge ${sk.php.installed ? 'badge-emerald' : 'badge-amber'} font-mono-num">${sk.php.installed ? esc(sk.php.version || 'INSTALLED') : 'WASM READY'}</span>
+                </div>
+                <p class="text-xs text-muted mt-1 truncate">${sk.php.installed ? esc(sk.php.path || '') : (isIosOrLocal ? 'iOS 18 / Offline: chạy PHP thật bằng PHP-WASM bên dưới' : 'Chưa cài PHP native — bấm Cài 1-click để tải Portable')}</p>
+              </div>
+              <i class="fa-brands fa-php text-2xl text-accent flex-shrink-0"></i>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+              ${isLive && sk.platform === 'win32' ? `<button class="btn btn-sm btn-primary w-full justify-center whitespace-nowrap" onclick="window.ZS.installStack('php')"><i class="fa-solid fa-download"></i><span>${sk.php.installed ? 'Cài lại' : 'Cài PHP 8'}</span></button>` : `<button class="btn btn-sm btn-primary w-full justify-center whitespace-nowrap" onclick="document.getElementById('phpConsoleCard')?.scrollIntoView({behavior:'smooth'})"><i class="fa-solid fa-bolt"></i><span>PHP-WASM</span></button>`}
+              ${isLive ? `<button class="btn btn-sm w-full justify-center whitespace-nowrap" onclick="window.ZS.openStackConfig('php')"><i class="fa-solid fa-sliders"></i><span>php.ini</span></button>` : ''}
+              ${isLive && sk.phpAdmin?.running ? `<button class="btn btn-sm w-full justify-center whitespace-nowrap" onclick="window.open('${esc(adminBase)}/info.php','_blank')"><i class="fa-solid fa-circle-info"></i><span>info.php</span></button>` : ''}
+            </div>
+          </div>
+
+          <!-- Apache Card -->
+          <div class="card space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="status-dot ${sk.apache.running ? 'on' : ''}"></span>
+                  <h3 class="font-extrabold text-base">Apache HTTP Server</h3>
+                  <span class="badge ${sk.apache.running ? 'badge-emerald' : 'badge-muted'} font-mono-num">${sk.apache.running ? ':' + sk.apache.port : (sk.apache.installed ? 'STOPPED' : 'CHƯA CÀI')}</span>
+                </div>
+                <p class="text-xs text-muted mt-1 truncate">${sk.apache.installed ? esc(sk.apache.path || '') : (isIosOrLocal ? 'iOS sandbox chặn httpd nền — dùng Host NWListener sẵn có' : 'Hỗ trợ tự nhận Apache từ XAMPP / Laragon / stack/apache')}</p>
+              </div>
+              <i class="fa-solid fa-feather-pointed text-xl text-blue flex-shrink-0"></i>
+            </div>
+            ${sk.apache.error ? `<div class="text-xs text-danger">${esc(sk.apache.error)}</div>` : ''}
+            <div class="grid grid-cols-3 gap-1.5">
+              ${isLive && sk.apache.installed ? `
+                <button class="btn btn-sm ${sk.apache.running ? 'btn-danger' : 'btn-primary'} w-full justify-center whitespace-nowrap" onclick="window.ZS.stackService('apache', '${sk.apache.running ? 'stop' : 'start'}')"><i class="fa-solid ${sk.apache.running ? 'fa-stop' : 'fa-play'}"></i><span>${sk.apache.running ? 'Tắt' : 'Bật'}</span></button>
+                <button class="btn btn-sm w-full justify-center whitespace-nowrap" onclick="window.open('http://${esc(lanIp)}:${sk.apache.port}/','_blank')"><i class="fa-solid fa-arrow-up-right-from-square"></i><span>Mở</span></button>
+                <button class="btn btn-sm w-full justify-center whitespace-nowrap" onclick="window.ZS.openStackConfig('apache')"><i class="fa-solid fa-file-code"></i><span>httpd.conf</span></button>
+              ` : `
+                <button class="btn btn-sm w-full justify-center whitespace-nowrap col-span-3" onclick="window.ZS.switchTab('hosts')"><i class="fa-solid fa-globe"></i><span>Dùng Multi-Host tích hợp</span></button>
+              `}
+            </div>
+          </div>
+
+          <!-- MariaDB / MySQL Card -->
+          <div class="card space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="status-dot ${sk.mariadb.running ? 'on' : ''}"></span>
+                  <h3 class="font-extrabold text-base">MariaDB / MySQL</h3>
+                  <span class="badge ${sk.mariadb.running ? 'badge-emerald' : 'badge-muted'} font-mono-num">${sk.mariadb.running ? ':' + sk.mariadb.port : (sk.mariadb.installed ? 'STOPPED' : 'CHƯA CÀI')}</span>
+                </div>
+                <p class="text-xs text-muted mt-1 truncate">${sk.mariadb.installed ? esc(sk.mariadb.path || '') : 'User mặc định: root (không mật khẩu) · Dùng song song SQLite gốc'}</p>
+              </div>
+              <i class="fa-solid fa-database text-xl text-amber flex-shrink-0"></i>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5">
+              ${isLive && sk.mariadb.installed ? `
+                <button class="btn btn-sm ${sk.mariadb.running ? 'btn-danger' : 'btn-primary'} w-full justify-center whitespace-nowrap" onclick="window.ZS.stackService('mariadb', '${sk.mariadb.running ? 'stop' : 'start'}')"><i class="fa-solid ${sk.mariadb.running ? 'fa-stop' : 'fa-play'}"></i><span>${sk.mariadb.running ? 'Tắt' : 'Bật'}</span></button>
+                <button class="btn btn-sm w-full justify-center whitespace-nowrap" onclick="window.ZS.openStackConfig('mariadb')"><i class="fa-solid fa-sliders"></i><span>my.ini</span></button>
+              ` : isLive && sk.platform === 'win32' ? `
+                <button class="btn btn-sm btn-primary w-full justify-center whitespace-nowrap col-span-2" onclick="window.ZS.installStack('mariadb')"><i class="fa-solid fa-download"></i><span>Cài MariaDB 11.4</span></button>
+              ` : `
+                <button class="btn btn-sm w-full justify-center whitespace-nowrap col-span-2" onclick="window.ZS.switchTab('db')"><i class="fa-solid fa-database"></i><span>Mở SQLite Studio</span></button>
+              `}
+            </div>
+          </div>
+
+          <!-- phpMyAdmin & Adminer Card -->
+          <div class="card space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="status-dot ${sk.phpAdmin?.running ? 'on' : ''}"></span>
+                  <h3 class="font-extrabold text-base">phpMyAdmin &amp; Adminer</h3>
+                  <span class="badge ${sk.phpAdmin?.running ? 'badge-emerald' : 'badge-muted'} font-mono-num">${sk.phpAdmin?.running ? ':' + sk.phpAdmin.port : 'STOPPED'}</span>
+                </div>
+                <p class="text-xs text-muted mt-1">phpMyAdmin: <strong>${sk.phpmyadmin?.installed ? 'Đã cài' : 'Chưa cài'}</strong> · Adminer: <strong>${sk.adminer?.installed ? 'Đã cài' : 'Chưa cài'}</strong></p>
+              </div>
+              <i class="fa-solid fa-table-columns text-xl text-accent flex-shrink-0"></i>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              ${isLive && !isIosOrLocal ? `
+                <button class="btn btn-sm w-full justify-center whitespace-nowrap" onclick="window.ZS.installStack('phpmyadmin')"><i class="fa-solid fa-download"></i><span>Cài phpMyAdmin</span></button>
+                <button class="btn btn-sm w-full justify-center whitespace-nowrap" onclick="window.ZS.installStack('adminer')"><i class="fa-solid fa-download"></i><span>Cài Adminer</span></button>
+              ` : `
+                <button class="btn btn-sm btn-primary w-full justify-center whitespace-nowrap col-span-2" onclick="window.ZS.switchTab('db')"><i class="fa-solid fa-table"></i><span>Dùng Database Studio tích hợp</span></button>
+              `}
+            </div>
+            ${isLive && sk.php.installed ? `
+              <div class="grid grid-cols-3 gap-1.5">
+                <button class="btn btn-sm ${sk.phpAdmin?.running ? 'btn-danger' : 'btn-primary'} w-full justify-center whitespace-nowrap" onclick="window.ZS.stackService('php_admin', '${sk.phpAdmin?.running ? 'stop' : 'start'}')"><i class="fa-solid ${sk.phpAdmin?.running ? 'fa-stop' : 'fa-play'}"></i><span>${sk.phpAdmin?.running ? 'Tắt' : 'Bật'}</span></button>
+                <button class="btn btn-sm w-full justify-center whitespace-nowrap" onclick="window.open('${esc(adminBase)}/phpmyadmin/','_blank')"><i class="fa-solid fa-up-right-from-square"></i><span>phpMyAdmin</span></button>
+                <button class="btn btn-sm w-full justify-center whitespace-nowrap" onclick="window.open('${esc(adminBase)}/adminer/','_blank')"><i class="fa-solid fa-bolt"></i><span>Adminer</span></button>
+              </div>
+            ` : ''}
+          </div>
+        </div>
+
+        <!-- PHP Console & PHP-WASM Sandbox (Works on iOS 18, Android & PC Offline!) -->
+        <div class="card space-y-3" id="phpConsoleCard">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-extrabold text-base"><i class="fa-brands fa-php text-accent mr-2"></i>Chạy thử PHP (Native &amp; PHP-WASM)</h3>
+              <p class="text-xs text-muted">Chạy mã <code>&lt;?php ... ?&gt;</code> trực tiếp trên <strong>iOS 18 / Android / PC</strong> (tự dùng PHP-WASM khi chưa có PHP native).</p>
+            </div>
+            <div class="toolbar-scroll">
+              <button class="btn btn-sm" onclick="window.ZS.setPhpSnippet('info')">phpversion()</button>
+              <button class="btn btn-sm" onclick="window.ZS.setPhpSnippet('html')">Bảng HTML</button>
+              <button class="btn btn-sm" onclick="window.ZS.setPhpSnippet('json')">JSON API</button>
+              <button class="btn btn-sm" onclick="window.ZS.setPhpSnippet('sqlite')">SQLite Demo</button>
+            </div>
+          </div>
+
+          <textarea class="textarea textarea-code" id="phpCodeInput" rows="6">${esc(state.phpCode)}</textarea>
+          <div class="grid grid-cols-3 gap-1.5 sm:max-w-md">
+            <button class="btn btn-primary w-full justify-center whitespace-nowrap" onclick="window.ZS.runPhpCode('auto')" ${state.phpRunning ? 'disabled' : ''}>
+              <i class="fa-solid ${state.phpRunning ? 'fa-spinner fa-spin' : 'fa-play'}"></i><span>${state.phpRunning ? 'Đang chạy' : 'Chạy PHP'}</span>
+            </button>
+            <button class="btn w-full justify-center whitespace-nowrap ${state.phpOutMode === 'text' ? 'btn-primary' : ''}" onclick="window.ZS.setPhpOutMode('text')"><i class="fa-solid fa-terminal"></i><span>Text</span></button>
+            <button class="btn w-full justify-center whitespace-nowrap ${state.phpOutMode === 'html' ? 'btn-primary' : ''}" onclick="window.ZS.setPhpOutMode('html')"><i class="fa-solid fa-eye"></i><span>HTML</span></button>
+          </div>
+          <div id="phpOutputBox">${renderPhpOutputHtml()}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderPhpOutputHtml() {
+    if (!state.phpOutput) return `<div class="text-xs text-muted">Bấm <strong>Chạy PHP</strong> để thực thi mã PHP ở trên.</div>`;
+    if (state.phpOutMode === 'html') {
+      const safeDoc = esc(state.phpOutput);
+      return `<iframe class="preview-frame" style="height:260px" sandbox="allow-scripts" srcdoc="${safeDoc}"></iframe>`;
+    }
+    return `<div class="console-box" style="max-height:260px">${esc(state.phpOutput)}</div>`;
+  }
+
+  async function executePhpWasm(code) {
+    if (!state.phpWasmInstance) {
+      toast('Đang nạp PHP-WASM (~5MB lần đầu)…', 'warn');
+      let mod = null;
+      try { mod = await import('https://cdn.jsdelivr.net/npm/php-wasm/PhpWeb.mjs'); }
+      catch { mod = await import('https://unpkg.com/php-wasm/PhpWeb.mjs'); }
+      const PhpWeb = mod.PhpWeb || mod.default;
+      state.phpWasmInstance = new PhpWeb();
+      await new Promise((res) => {
+        const timer = setTimeout(res, 6000);
+        if (state.phpWasmInstance.addEventListener) {
+          state.phpWasmInstance.addEventListener('ready', () => { clearTimeout(timer); res(); }, { once: true });
+        } else { clearTimeout(timer); res(); }
+      });
+    }
+    const php = state.phpWasmInstance;
+    const out = [];
+    const onOut = (ev) => { if (ev && ev.detail) out.push(Array.isArray(ev.detail) ? ev.detail.join('') : String(ev.detail)); };
+    const onErr = (ev) => { if (ev && ev.detail) out.push('[ERR] ' + (Array.isArray(ev.detail) ? ev.detail.join('') : String(ev.detail))); };
+    php.addEventListener && php.addEventListener('output', onOut);
+    php.addEventListener && php.addEventListener('error', onErr);
+    try {
+      await php.run(code);
+    } finally {
+      php.removeEventListener && php.removeEventListener('output', onOut);
+      php.removeEventListener && php.removeEventListener('error', onErr);
+    }
+    return out.join('');
+  }
+
+  async function runPhpCode(engine = 'auto') {
+    const inp = $('#phpCodeInput');
+    if (inp) state.phpCode = inp.value;
+    state.phpRunning = true;
+    const box = $('#phpOutputBox');
+    if (box) box.innerHTML = `<div class="text-xs text-accent"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Đang thực thi PHP…</div>`;
+    try {
+      const canNative = state.mode === 'live' && state.stack?.php?.installed && engine !== 'wasm';
+      if (canNative) {
+        const r = await api('/api/stack/php-exec', { method: 'POST', body: { code: state.phpCode } });
+        state.phpOutput = (r.stdout || '') + (r.stderr ? '\n[STDERR]\n' + r.stderr : '');
+        toast(`Chạy PHP Native xong (${r.durationMs}ms)`);
+      } else {
+        state.phpOutput = await executePhpWasm(state.phpCode);
+        toast('Chạy PHP-WASM thành công');
+      }
+    } catch (e) {
+      state.phpOutput = 'Lỗi thực thi PHP: ' + e.message;
+      toast(e.message, 'err');
+    } finally {
+      state.phpRunning = false;
+      if (state.tab === 'stack') renderStack($('#mainContent'));
+    }
+  }
+
+  // ============================================================
   // 3. FILE MANAGER & CODE EDITOR
   // ============================================================
   function renderFiles(el) {
@@ -1009,6 +1267,7 @@ code{color:#34d399}
     const ef = state.editingFile;
     const isJson = /\.json$/i.test(ef.path);
     const isHtml = /\.html?$/i.test(ef.path);
+    const isPhp = /\.php$/i.test(ef.path);
     wrap.innerHTML = `
       <div class="card space-y-2.5">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -1021,6 +1280,7 @@ code{color:#34d399}
           <div class="toolbar-scroll">
             ${isJson ? `<button class="btn btn-sm" onclick="window.ZS.formatEditorJson()"><i class="fa-solid fa-wand-magic-sparkles"></i><span>Format JSON</span></button>` : ''}
             ${isHtml ? `<button class="btn btn-sm" onclick="window.ZS.previewStandalone()"><i class="fa-solid fa-eye"></i><span>Xem trước</span></button>` : ''}
+            ${isPhp ? `<button class="btn btn-sm btn-primary" onclick="window.ZS.runEditorPhp()"><i class="fa-solid fa-play"></i><span>Chạy PHP</span></button>` : ''}
             <button class="btn btn-sm btn-primary" onclick="window.ZS.saveEditingFile()"><i class="fa-solid fa-floppy-disk"></i><span>Lưu (Ctrl+S)</span></button>
             <button class="btn btn-sm" onclick="window.ZS.closeEditor()"><i class="fa-solid fa-xmark"></i></button>
           </div>
@@ -1678,6 +1938,7 @@ code{color:#34d399}
 
   function openMoreSheet() {
     const items = [
+      { tab: 'stack', icon: 'fa-brands fa-php text-accent', title: 'PHP & Stack', desc: 'PHP 8, Apache, MariaDB, phpMyAdmin, PHP-WASM' },
       { tab: 'webdav', icon: 'fa-share-nodes text-blue', title: 'Chia sẻ & WebDAV', desc: 'Thay FTP — gắn thẳng vào app Tệp iOS 18' },
       { tab: 'terminal', icon: 'fa-terminal text-accent', title: 'Terminal & API Tester', desc: 'Chạy lệnh & kiểm thử HTTP request' },
       { tab: 'cron', icon: 'fa-clock text-amber', title: 'Lịch chạy (Scheduler)', desc: 'Cron / Interval tự động' },
@@ -2303,6 +2564,68 @@ code{color:#34d399}
         await loadAllLiveData();
         toast('Đã cập nhật DDNS');
       } catch (e) { toast(e.message, 'err'); }
+    },
+    refreshStackStatus,
+    installStack: async (component) => {
+      try {
+        await api('/api/stack/install', { method: 'POST', body: { component } });
+        toast(`Bắt đầu cài đặt ${component}…`, 'warn');
+        await refreshStackStatus();
+      } catch (e) { toast(e.message, 'err'); }
+    },
+    stackService: async (service, action) => {
+      try {
+        const r = await api('/api/stack/service', { method: 'POST', body: { service, action } });
+        state.stack = r.stack || state.stack;
+        renderStack($('#mainContent'));
+        toast(action === 'stop' ? `Đã tắt ${service}` : `Đã bật ${service}`);
+      } catch (e) { toast(e.message, 'err'); }
+    },
+    openStackConfig: async (target) => {
+      try {
+        const r = await api(`/api/stack/config?target=${encodeURIComponent(target)}`);
+        showModal(`Cấu hình ${target.toUpperCase()}`, `
+          <div class="space-y-3">
+            <div class="text-xs font-mono-num text-muted truncate">${esc(r.path || '')}</div>
+            <textarea class="textarea textarea-code" id="stackCfgTa" rows="12"></textarea>
+            <button class="btn btn-primary w-full" onclick="window.ZS.saveStackConfig('${esc(target)}')"><i class="fa-solid fa-floppy-disk"></i><span>Lưu cấu hình</span></button>
+          </div>
+        `, { wide: true });
+        $('#stackCfgTa').value = r.content || '';
+      } catch (e) { toast(e.message, 'err'); }
+    },
+    saveStackConfig: async (target) => {
+      try {
+        await api('/api/stack/config', { method: 'POST', body: { target, content: $('#stackCfgTa').value } });
+        closeModal();
+        toast(`Đã lưu cấu hình ${target}`);
+      } catch (e) { toast(e.message, 'err'); }
+    },
+    setPhpSnippet: (type) => {
+      const snips = {
+        info: `<?php\necho "Xin chào từ PHP " . phpversion() . "!\\n";\necho "Extensions: " . implode(', ', array_slice(get_loaded_extensions(), 0, 12)) . "\\n";`,
+        html: `<?php\n$items = ['Apache', 'PHP 8', 'MariaDB', 'phpMyAdmin', 'PHP-WASM'];\necho "<div style='font-family:system-ui;padding:16px;background:#0c1018;color:#e8eef7'>";\necho "<h3 style='color:#10b981;margin:0 0 8px'>Z-Server Pro Stack</h3><ul>";\nforeach ($items as $x) echo "<li>✅ $x</li>";\necho "</ul></div>";`,
+        json: `<?php\n$data = ['app' => 'Z-Server Pro', 'php' => PHP_VERSION, 'time' => date('c')];\necho json_encode($data, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);`,
+        sqlite: `<?php\n$db = new SQLite3(':memory:');\n$db->exec('CREATE TABLE t (id INTEGER PRIMARY KEY, name TEXT)');\n$db->exec("INSERT INTO t (name) VALUES ('Hello SQLite + PHP')");\n$row = $db->querySingle('SELECT * FROM t', true);\nprint_r($row);`
+      };
+      state.phpCode = snips[type] || '';
+      const ta = $('#phpCodeInput');
+      if (ta) ta.value = state.phpCode;
+      if (type === 'html') state.phpOutMode = 'html';
+    },
+    setPhpOutMode: (mode) => {
+      state.phpOutMode = mode;
+      const box = $('#phpOutputBox');
+      if (box) box.innerHTML = renderPhpOutputHtml();
+      renderStack($('#mainContent'));
+    },
+    runPhpCode,
+    runEditorPhp: () => {
+      if (!state.editingFile) return;
+      state.phpCode = state.editingFile.content;
+      state.phpOutMode = 'html';
+      switchTab('stack');
+      setTimeout(() => runPhpCode('auto'), 120);
     }
   };
 

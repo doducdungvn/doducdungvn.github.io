@@ -51,6 +51,12 @@ const HTDOCS_DIR = path.join(DATA_DIR, 'htdocs');
 const DB_DIR = path.join(DATA_DIR, 'databases');
 const BACKUP_DIR = path.join(DATA_DIR, 'backups');
 const LOG_DIR = path.join(DATA_DIR, 'logs');
+const STACK_DIR = path.join(DATA_DIR, 'stack');
+const STACK_PHP_DIR = path.join(STACK_DIR, 'php');
+const STACK_APACHE_DIR = path.join(STACK_DIR, 'apache');
+const STACK_MARIADB_DIR = path.join(STACK_DIR, 'mariadb');
+const STACK_PMA_DIR = path.join(STACK_DIR, 'phpmyadmin');
+const STACK_ADMINER_DIR = path.join(STACK_DIR, 'adminer');
 const LOG_FILE = path.join(LOG_DIR, 'zserver.log');
 const CONFIG_FILE = path.join(DATA_DIR, 'config.json');
 
@@ -60,7 +66,7 @@ const MAX_EDIT_BYTES = 2 * 1024 * 1024;
 const MAX_UPLOAD_BYTES = 50 * 1024 * 1024;
 
 // Ensure directory structure
-for (const dir of [DATA_DIR, HTDOCS_DIR, DB_DIR, BACKUP_DIR, LOG_DIR]) {
+for (const dir of [DATA_DIR, HTDOCS_DIR, DB_DIR, BACKUP_DIR, LOG_DIR, STACK_DIR, STACK_PHP_DIR, STACK_APACHE_DIR, STACK_MARIADB_DIR, STACK_PMA_DIR, STACK_ADMINER_DIR]) {
   fs.mkdirSync(dir, { recursive: true });
 }
 
@@ -604,9 +610,14 @@ function handleStaticHost(host, rt, req, res) {
     if (st.isDirectory()) {
       const idxName = host.indexFile || 'index.html';
       const idxPath = path.join(target, idxName);
+      const idxPhp = path.join(target, 'index.php');
       if (fs.existsSync(idxPath) && fs.statSync(idxPath).isFile()) {
+        if (path.extname(idxPath).toLowerCase() === '.php') return handlePhpRequest(idxPath, decodedPath, host, rt, req, res);
         sendFile(idxPath);
         return;
+      }
+      if (fs.existsSync(idxPhp) && fs.statSync(idxPhp).isFile()) {
+        return handlePhpRequest(idxPhp, decodedPath.replace(/\/?$/, '/index.php'), host, rt, req, res);
       }
       if (host.dirListing) {
         const html = renderDirListing(decodedPath, target);
@@ -621,6 +632,9 @@ function handleStaticHost(host, rt, req, res) {
       res.writeHead(403, { 'Content-Type': 'text/plain; charset=utf-8' });
       res.end('403 Directory listing disabled');
       return;
+    }
+    if (path.extname(target).toLowerCase() === '.php') {
+      return handlePhpRequest(target, decodedPath, host, rt, req, res);
     }
     sendFile(target);
     return;
@@ -1431,6 +1445,637 @@ setInterval(() => {
 }, 1000).unref();
 
 // ============================================================
+// PHP / Apache / MariaDB / phpMyAdmin / Adminer Stack Manager
+// ============================================================
+const stackProcs = {
+  apache: { proc: null, running: false, port: 8082, error: null, startedAt: null },
+  mariadb: { proc: null, running: false, port: 3306, error: null, startedAt: null },
+  php_admin: { proc: null, running: false, port: 8089, error: null, startedAt: null }
+};
+
+const installState = {
+  active: false,
+  component: null,
+  progress: 0,
+  message: '',
+  error: null,
+  doneAt: null
+};
+
+function findFirstExisting(candidates) {
+  for (const c of candidates) {
+    if (!c) continue;
+    try {
+      if (fs.existsSync(c) && fs.statSync(c).isFile()) return c;
+    } catch {}
+  }
+  return null;
+}
+
+function findBinRecursive(rootDir, fileName, maxDepth = 3) {
+  if (!fs.existsSync(rootDir) || maxDepth < 0) return null;
+  let entries;
+  try { entries = fs.readdirSync(rootDir, { withFileTypes: true }); } catch { return null; }
+  for (const e of entries) {
+    const full = path.join(rootDir, e.name);
+    if (e.isFile() && e.name.toLowerCase() === fileName.toLowerCase()) return full;
+  }
+  for (const e of entries) {
+    if (e.isDirectory()) {
+      const hit = findBinRecursive(path.join(rootDir, e.name), fileName, maxDepth - 1);
+      if (hit) return hit;
+    }
+  }
+  return null;
+}
+
+function findSystemBinSync(names) {
+  const isWin = process.platform === 'win32';
+  const dirs = (process.env.PATH || '').split(path.delimiter);
+  for (const d of dirs) {
+    if (!d) continue;
+    for (const n of names) {
+      const full = path.join(d, n + (isWin && !n.endsWith('.exe') ? '.exe' : ''));
+      try { if (fs.existsSync(full) && fs.statSync(full).isFile()) return full; } catch {}
+    }
+  }
+  return null;
+}
+
+function resolveStackBinaries() {
+  const isWin = process.platform === 'win32';
+  const phpName = isWin ? 'php.exe' : 'php';
+  const cgiName = isWin ? 'php-cgi.exe' : 'php-cgi';
+  const httpdName = isWin ? 'httpd.exe' : 'httpd';
+  const mysqldName = isWin ? 'mysqld.exe' : 'mysqld';
+  const mariadbdName = isWin ? 'mariadbd.exe' : 'mariadbd';
+
+  const laragonPhp = isWin ? findBinRecursive('C:\\laragon\\bin\\php', phpName, 2) : null;
+  const laragonCgi = isWin ? findBinRecursive('C:\\laragon\\bin\\php', cgiName, 2) : null;
+  const laragonHttpd = isWin ? findBinRecursive('C:\\laragon\\bin\\apache', httpdName, 3) : null;
+  const laragonMysql = isWin ? findBinRecursive('C:\\laragon\\bin\\mysql', mysqldName, 3) : null;
+  const pfMaria = isWin && fs.existsSync('C:\\Program Files')
+    ? fs.readdirSync('C:\\Program Files').filter((d) => /^MariaDB/i.test(d)).map((d) => path.join('C:\\Program Files', d, 'bin', mysqldName))
+    : [];
+
+  const php = findFirstExisting([
+    findBinRecursive(STACK_PHP_DIR, phpName, 2),
+    findSystemBinSync(['php']),
+    'C:\\xampp\\php\\php.exe',
+    'C:\\php\\php.exe',
+    laragonPhp
+  ]);
+  const phpCgi = findFirstExisting([
+    findBinRecursive(STACK_PHP_DIR, cgiName, 2),
+    php ? path.join(path.dirname(php), cgiName) : null,
+    findSystemBinSync(['php-cgi']),
+    'C:\\xampp\\php\\php-cgi.exe',
+    'C:\\php\\php-cgi.exe',
+    laragonCgi
+  ]);
+  const phpIni = findFirstExisting([
+    path.join(STACK_PHP_DIR, 'php.ini'),
+    php ? path.join(path.dirname(php), 'php.ini') : null
+  ]);
+
+  const apache = findFirstExisting([
+    findBinRecursive(STACK_APACHE_DIR, httpdName, 3),
+    findSystemBinSync(['httpd', 'apache2']),
+    'C:\\xampp\\apache\\bin\\httpd.exe',
+    'C:\\Apache24\\bin\\httpd.exe',
+    laragonHttpd
+  ]);
+  const apacheConf = findFirstExisting([
+    path.join(STACK_APACHE_DIR, 'httpd.conf'),
+    apache ? path.join(path.dirname(apache), '..', 'conf', 'httpd.conf') : null
+  ]);
+
+  const mariadb = findFirstExisting([
+    findBinRecursive(STACK_MARIADB_DIR, mariadbdName, 3),
+    findBinRecursive(STACK_MARIADB_DIR, mysqldName, 3),
+    findSystemBinSync(['mariadbd', 'mysqld']),
+    'C:\\xampp\\mysql\\bin\\mysqld.exe',
+    laragonMysql,
+    ...pfMaria
+  ]);
+  const mariadbIni = findFirstExisting([
+    path.join(STACK_MARIADB_DIR, 'my.ini'),
+    mariadb ? path.join(path.dirname(mariadb), 'my.ini') : null
+  ]);
+
+  const pmaEntry = findFirstExisting([
+    path.join(STACK_PMA_DIR, 'index.php'),
+    findBinRecursive(STACK_PMA_DIR, 'config.sample.inc.php', 2)
+      ? path.join(path.dirname(findBinRecursive(STACK_PMA_DIR, 'config.sample.inc.php', 2)), 'index.php')
+      : null
+  ]);
+  const adminerEntry = findFirstExisting([
+    path.join(STACK_ADMINER_DIR, 'index.php')
+  ]);
+
+  return {
+    php, phpCgi, phpIni,
+    apache, apacheConf,
+    mariadb, mariadbIni,
+    pmaDir: pmaEntry ? path.dirname(pmaEntry) : null,
+    adminerEntry
+  };
+}
+
+function getPhpVersionSync(phpBin) {
+  if (!phpBin) return null;
+  try {
+    const out = require('child_process').execFileSync(phpBin, ['-r', 'echo PHP_VERSION;'], { timeout: 2500, encoding: 'utf8' });
+    return out.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+function ensureDefaultPhpInfo() {
+  const infoPath = path.join(HTDOCS_DIR, 'info.php');
+  if (!fs.existsSync(infoPath)) {
+    fs.writeFileSync(infoPath, `<?php\n// Z-Server Pro PHP Demo\necho "<div style='font-family:system-ui;padding:24px;background:#0c1018;color:#e8eef7'>";\necho "<h1 style='color:#10b981'>Z-Server Pro — PHP " . phpversion() . " OK!</h1>";\necho "<p>Extensions: " . implode(', ', get_loaded_extensions()) . "</p>";\necho "</div>";\nphpinfo();\n`, 'utf8');
+  }
+}
+ensureDefaultPhpInfo();
+
+function parseCgiResponse(rawBuf) {
+  let sepIdx = rawBuf.indexOf('\r\n\r\n');
+  let sepLen = 4;
+  if (sepIdx < 0) {
+    sepIdx = rawBuf.indexOf('\n\n');
+    sepLen = 2;
+  }
+  if (sepIdx < 0) {
+    return { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' }, body: rawBuf };
+  }
+  const headStr = rawBuf.slice(0, sepIdx).toString('latin1');
+  const body = rawBuf.slice(sepIdx + sepLen);
+  const headers = {};
+  let status = 200;
+  for (const line of headStr.split(/\r?\n/)) {
+    const colon = line.indexOf(':');
+    if (colon <= 0) continue;
+    const key = line.slice(0, colon).trim();
+    const val = line.slice(colon + 1).trim();
+    if (/^status$/i.test(key)) {
+      const m = val.match(/^(\d{3})/);
+      if (m) status = parseInt(m[1], 10);
+    } else if (/^set-cookie$/i.test(key)) {
+      if (!headers['Set-Cookie']) headers['Set-Cookie'] = [];
+      headers['Set-Cookie'].push(val);
+    } else {
+      headers[key] = val;
+    }
+  }
+  if (!headers['Content-Type'] && !headers['content-type']) {
+    headers['Content-Type'] = 'text/html; charset=utf-8';
+  }
+  return { status, headers, body };
+}
+
+function handlePhpRequest(filePath, scriptName, host, rt, req, res) {
+  const bins = resolveStackBinaries();
+  if (!bins.phpCgi) {
+    rt.stats.errors++;
+    const msg = `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>Chưa cài PHP</title></head><body style="background:#0c1018;color:#e8eef7;font-family:system-ui;padding:32px"><h2 style="color:#f59e0b">Chưa cài đặt PHP-CGI trên máy</h2><p>Hãy mở mục <strong>PHP &amp; Stack → PHP 8 → Cài đặt 1-click</strong> trong bảng điều khiển Z-Server Pro để chạy tệp <code>${escapeHtml(scriptName)}</code>.</p></body></html>`;
+    res.writeHead(503, { 'Content-Type': 'text/html; charset=utf-8' });
+    res.end(msg);
+    addLog('WARN', `PHP:${host.port}`, `503 Chưa cài php-cgi khi mở ${scriptName}`);
+    return;
+  }
+
+  let parsed;
+  try { parsed = new URL(req.url, `http://127.0.0.1:${host.port}`); } catch { parsed = { search: '' }; }
+  const queryStr = parsed.search ? parsed.search.slice(1) : '';
+  const chunks = [];
+  req.on('data', (c) => chunks.push(c));
+  req.on('end', () => {
+    const bodyBuf = Buffer.concat(chunks);
+    const env = {
+      ...process.env,
+      GATEWAY_INTERFACE: 'CGI/1.1',
+      SERVER_PROTOCOL: 'HTTP/1.1',
+      SERVER_SOFTWARE: 'Z-ServerPro/2.0',
+      REDIRECT_STATUS: '200',
+      REQUEST_METHOD: req.method,
+      SCRIPT_FILENAME: filePath,
+      SCRIPT_NAME: scriptName,
+      REQUEST_URI: req.url,
+      QUERY_STRING: queryStr,
+      DOCUMENT_ROOT: path.resolve(host.root),
+      CONTENT_TYPE: req.headers['content-type'] || '',
+      CONTENT_LENGTH: String(bodyBuf.length),
+      HTTP_HOST: req.headers.host || `127.0.0.1:${host.port}`,
+      HTTP_COOKIE: req.headers.cookie || '',
+      HTTP_USER_AGENT: req.headers['user-agent'] || '',
+      HTTP_ACCEPT: req.headers.accept || '*/*',
+      HTTP_REFERER: req.headers.referer || '',
+      REMOTE_ADDR: req.socket?.remoteAddress || '127.0.0.1'
+    };
+    const args = bins.phpIni ? ['-c', bins.phpIni] : [];
+    const child = spawn(bins.phpCgi, args, { env, cwd: path.dirname(filePath), stdio: ['pipe', 'pipe', 'pipe'] });
+    const outChunks = [];
+    const errChunks = [];
+    const timer = setTimeout(() => { try { child.kill(); } catch {} }, 30000);
+    child.stdout.on('data', (c) => outChunks.push(c));
+    child.stderr.on('data', (c) => errChunks.push(c));
+    child.on('error', (err) => {
+      clearTimeout(timer);
+      if (!res.headersSent) {
+        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end('PHP-CGI error: ' + err.message);
+      }
+    });
+    child.on('close', () => {
+      clearTimeout(timer);
+      const raw = Buffer.concat(outChunks);
+      if (!raw.length && errChunks.length) {
+        rt.stats.errors++;
+        res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
+        res.end(Buffer.concat(errChunks).toString('utf8'));
+        return;
+      }
+      const parsedResp = parseCgiResponse(raw);
+      rt.stats.bytesOut += parsedResp.body.length;
+      res.writeHead(parsedResp.status, parsedResp.headers);
+      res.end(parsedResp.body);
+      addLog('HTTP', `PHP:${host.port}`, `${parsedResp.status} ${req.method} ${scriptName}`);
+    });
+    if (bodyBuf.length) child.stdin.write(bodyBuf);
+    child.stdin.end();
+  });
+}
+
+function downloadFileFollow(url, destPath, onProgress, redirects = 6) {
+  return new Promise((resolve, reject) => {
+    if (redirects <= 0) return reject(new Error('Quá nhiều chuyển hướng HTTP'));
+    const client = url.startsWith('https:') ? https : http;
+    const req = client.get(url, { headers: { 'User-Agent': 'Z-ServerPro/2.0' }, timeout: 60000 }, (res) => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
+        const nextUrl = new URL(res.headers.location, url).toString();
+        res.resume();
+        return downloadFileFollow(nextUrl, destPath, onProgress, redirects - 1).then(resolve, reject);
+      }
+      if (res.statusCode !== 200) {
+        res.resume();
+        return reject(new Error(`Tải thất bại HTTP ${res.statusCode} từ ${url}`));
+      }
+      const total = parseInt(res.headers['content-length'] || '0', 10);
+      let got = 0;
+      const ws = fs.createWriteStream(destPath);
+      res.on('data', (chunk) => {
+        got += chunk.length;
+        if (onProgress && total > 0) onProgress(Math.min(99, Math.round((got / total) * 100)), got, total);
+      });
+      res.pipe(ws);
+      ws.on('finish', () => ws.close(() => resolve({ path: destPath, size: got })));
+      ws.on('error', reject);
+    });
+    req.on('error', reject);
+    req.on('timeout', () => req.destroy(new Error('Timeout khi tải tệp')));
+  });
+}
+
+function fetchTextFollow(url, redirects = 5) {
+  return new Promise((resolve, reject) => {
+    if (redirects <= 0) return reject(new Error('Too many redirects'));
+    const client = url.startsWith('https:') ? https : http;
+    const req = client.get(url, { headers: { 'User-Agent': 'Z-ServerPro/2.0' }, timeout: 20000 }, (res) => {
+      if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
+        const nextUrl = new URL(res.headers.location, url).toString();
+        res.resume();
+        return fetchTextFollow(nextUrl, redirects - 1).then(resolve, reject);
+      }
+      if (res.statusCode !== 200) { res.resume(); return reject(new Error(`HTTP ${res.statusCode}`)); }
+      const chunks = [];
+      res.on('data', (c) => chunks.push(c));
+      res.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
+    });
+    req.on('error', reject);
+  });
+}
+
+function extractZipArchive(zipPath, destDir) {
+  fs.mkdirSync(destDir, { recursive: true });
+  return new Promise((resolve, reject) => {
+    if (process.platform === 'win32') {
+      const cmd = `Expand-Archive -LiteralPath '${zipPath.replace(/'/g, "''")}' -DestinationPath '${destDir.replace(/'/g, "''")}' -Force`;
+      execFile('powershell', ['-NoProfile', '-Command', cmd], { timeout: 180000 }, (err, _so, se) => {
+        if (err) return reject(new Error(se || err.message));
+        resolve();
+      });
+    } else {
+      execFile('unzip', ['-o', zipPath, '-d', destDir], { timeout: 180000 }, (err, _so, se) => {
+        if (err) return reject(new Error(se || err.message));
+        resolve();
+      });
+    }
+  });
+}
+
+function ensurePhpIni(phpDir) {
+  const iniPath = path.join(phpDir, 'php.ini');
+  if (fs.existsSync(iniPath)) return iniPath;
+  const devIni = path.join(phpDir, 'php.ini-development');
+  let txt = fs.existsSync(devIni) ? fs.readFileSync(devIni, 'utf8') : '[PHP]\n';
+  const extDir = path.join(phpDir, 'ext').replace(/\\/g, '/');
+  txt += `\n; --- Z-Server Pro Auto Config ---\nextension_dir = "${extDir}"\ncgi.force_redirect = 0\nupload_max_filesize = 64M\npost_max_size = 64M\nmemory_limit = 256M\n`;
+  for (const ext of ['mysqli', 'pdo_mysql', 'pdo_sqlite', 'sqlite3', 'mbstring', 'openssl', 'curl', 'fileinfo', 'zip', 'gd']) {
+    if (fs.existsSync(path.join(phpDir, 'ext', `php_${ext}.dll`))) {
+      txt += `extension=${ext}\n`;
+    }
+  }
+  fs.writeFileSync(iniPath, txt, 'utf8');
+  return iniPath;
+}
+
+function ensurePmaConfig(pmaDir) {
+  const cfgPath = path.join(pmaDir, 'config.inc.php');
+  if (fs.existsSync(cfgPath)) return cfgPath;
+  const secret = crypto.randomBytes(16).toString('hex');
+  const php = `<?php\n$cfg['blowfish_secret'] = '${secret}';\n$i = 1;\n$cfg['Servers'][$i]['auth_type'] = 'cookie';\n$cfg['Servers'][$i]['host'] = '127.0.0.1';\n$cfg['Servers'][$i]['port'] = '3306';\n$cfg['Servers'][$i]['AllowNoPassword'] = true;\n$cfg['TempDir'] = __DIR__ . '/tmp';\n`;
+  fs.mkdirSync(path.join(pmaDir, 'tmp'), { recursive: true });
+  fs.writeFileSync(cfgPath, php, 'utf8');
+  return cfgPath;
+}
+
+function ensureAdminRouter() {
+  const routerPath = path.join(STACK_DIR, 'admin-router.php');
+  const bins = resolveStackBinaries();
+  const pmaDir = (bins.pmaDir || STACK_PMA_DIR).replace(/\\/g, '/');
+  const admDir = STACK_ADMINER_DIR.replace(/\\/g, '/');
+  const docRoot = HTDOCS_DIR.replace(/\\/g, '/');
+  const code = `<?php
+$uri = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+if ($uri === '/adminer' || $uri === '/adminer/' || strpos($uri, '/adminer/') === 0) {
+    $f = '${admDir}/index.php';
+    if (is_file($f)) { chdir('${admDir}'); require $f; return true; }
+    http_response_code(404); echo "Adminer chưa được cài đặt."; return true;
+}
+if (strpos($uri, '/phpmyadmin') === 0) {
+    $rel = substr($uri, strlen('/phpmyadmin'));
+    if ($rel === '' || $rel === '/') $rel = '/index.php';
+    $target = '${pmaDir}' . $rel;
+    if (is_file($target)) {
+        if (strtolower(pathinfo($target, PATHINFO_EXTENSION)) === 'php') {
+            chdir(dirname($target));
+            require $target;
+            return true;
+        }
+        $mimes = ['css'=>'text/css','js'=>'application/javascript','png'=>'image/png','gif'=>'image/gif','svg'=>'image/svg+xml','ico'=>'image/x-icon','woff2'=>'font/woff2','woff'=>'font/woff'];
+        $ext = strtolower(pathinfo($target, PATHINFO_EXTENSION));
+        header('Content-Type: ' . ($mimes[$ext] ?? 'application/octet-stream'));
+        readfile($target);
+        return true;
+    }
+}
+$local = '${docRoot}' . $uri;
+if ($uri === '/' || $uri === '') {
+    echo "<!DOCTYPE html><html lang='vi'><head><meta charset='utf-8'><title>Z-Server Admin</title></head><body style='background:#0c1018;color:#e8eef7;font-family:system-ui;padding:32px'><h1 style='color:#10b981'>Z-Server Pro — Cổng Quản Trị PHP</h1><ul><li><a style='color:#34d399' href='/phpmyadmin/'>Mở phpMyAdmin</a></li><li><a style='color:#34d399' href='/adminer/'>Mở Adminer</a></li><li><a style='color:#34d399' href='/info.php'>Xem PHP info()</a></li></ul></body></html>";
+    return true;
+}
+if (is_file($local)) {
+    if (strtolower(pathinfo($local, PATHINFO_EXTENSION)) === 'php') { chdir(dirname($local)); require $local; return true; }
+    return false;
+}
+http_response_code(404); echo "Not found"; return true;
+`;
+  fs.writeFileSync(routerPath, code, 'utf8');
+  return routerPath;
+}
+
+function ensureApacheConf(apacheBin, port = 8082) {
+  const confPath = path.join(STACK_APACHE_DIR, 'httpd.conf');
+  const srvRoot = path.resolve(path.dirname(apacheBin), '..').replace(/\\/g, '/');
+  const docRoot = HTDOCS_DIR.replace(/\\/g, '/');
+  const logErr = path.join(LOG_DIR, 'apache-error.log').replace(/\\/g, '/');
+  const bins = resolveStackBinaries();
+  const phpBlock = bins.phpCgi ? `\nScriptAlias /_php/ "${path.dirname(bins.phpCgi).replace(/\\/g, '/')}/"\nAddHandler php-script .php\nAction php-script /_php/${path.basename(bins.phpCgi)}\n<Directory "${path.dirname(bins.phpCgi).replace(/\\/g, '/')}">\n  Require all granted\n</Directory>\n` : '';
+  const conf = `# Z-Server Pro Auto Apache Config
+ServerRoot "${srvRoot}"
+Listen 0.0.0.0:${port}
+LoadModule authz_core_module modules/mod_authz_core.so
+LoadModule dir_module modules/mod_dir.so
+LoadModule mime_module modules/mod_mime.so
+LoadModule alias_module modules/mod_alias.so
+LoadModule actions_module modules/mod_actions.so
+LoadModule cgi_module modules/mod_cgi.so
+ServerName localhost:${port}
+DocumentRoot "${docRoot}"
+<Directory "${docRoot}">
+  Options Indexes FollowSymLinks
+  AllowOverride All
+  Require all granted
+</Directory>
+DirectoryIndex index.php index.html
+TypesConfig "${srvRoot}/conf/mime.types"
+ErrorLog "${logErr}"
+PidFile "${path.join(LOG_DIR, 'apache.pid').replace(/\\/g, '/')}"
+${phpBlock}`;
+  fs.writeFileSync(confPath, conf, 'utf8');
+  return confPath;
+}
+
+async function installStackComponent(component) {
+  if (installState.active) throw new Error(`Đang cài đặt ${installState.component}, vui lòng chờ`);
+  installState.active = true;
+  installState.component = component;
+  installState.progress = 2;
+  installState.error = null;
+  installState.message = `Đang chuẩn bị cài ${component}…`;
+
+  try {
+    if (component === 'adminer') {
+      installState.message = 'Đang tải Adminer (single PHP file)…';
+      fs.mkdirSync(STACK_ADMINER_DIR, { recursive: true });
+      const dest = path.join(STACK_ADMINER_DIR, 'index.php');
+      try {
+        await downloadFileFollow('https://www.adminer.org/latest.php', dest, (pct) => { installState.progress = pct; });
+      } catch {
+        await downloadFileFollow('https://github.com/vrana/adminer/releases/download/v6.3.4/adminer-6.3.4.php', dest, (pct) => { installState.progress = pct; });
+      }
+      installState.progress = 100;
+      installState.message = 'Đã cài đặt Adminer thành công!';
+      addLog('INFO', 'STACK', 'Đã cài đặt Adminer');
+    } else if (component === 'phpmyadmin') {
+      const zipPath = path.join(STACK_DIR, 'phpmyadmin.zip');
+      installState.message = 'Đang tải phpMyAdmin 5.2.3…';
+      await downloadFileFollow('https://files.phpmyadmin.net/phpMyAdmin/5.2.3/phpMyAdmin-5.2.3-all-languages.zip', zipPath, (pct) => {
+        installState.progress = Math.round(pct * 0.75);
+      });
+      installState.message = 'Đang giải nén phpMyAdmin…';
+      installState.progress = 80;
+      fs.rmSync(STACK_PMA_DIR, { recursive: true, force: true });
+      await extractZipArchive(zipPath, STACK_PMA_DIR);
+      try { fs.unlinkSync(zipPath); } catch {}
+      const bins = resolveStackBinaries();
+      if (bins.pmaDir) ensurePmaConfig(bins.pmaDir);
+      installState.progress = 100;
+      installState.message = 'Đã cài đặt phpMyAdmin 5.2.3 thành công!';
+      addLog('INFO', 'STACK', 'Đã cài đặt phpMyAdmin 5.2.3');
+    } else if (component === 'php') {
+      if (process.platform !== 'win32') throw new Error('Bộ cài PHP tự động dành cho Windows PC. Trên Linux/macOS/Termux hãy dùng apt/brew/pkg install php.');
+      installState.message = 'Đang tìm bản PHP 8 Windows x64 mới nhất…';
+      const relJson = JSON.parse(await fetchTextFollow('https://windows.php.net/downloads/releases/releases.json'));
+      const ver = relJson['8.4'] || relJson['8.3'] || Object.values(relJson)[0];
+      const ntsKey = ver && Object.keys(ver).find((k) => /^nts-.*x64$/i.test(k));
+      const zipName = ntsKey && ver[ntsKey] && ver[ntsKey].zip && ver[ntsKey].zip.path;
+      if (!zipName) throw new Error('Không tìm thấy URL tải PHP 8 x64 NTS từ windows.php.net');
+      const dlUrl = `https://windows.php.net/downloads/releases/${zipName}`;
+      const zipPath = path.join(STACK_DIR, 'php.zip');
+      installState.message = `Đang tải ${zipName}…`;
+      await downloadFileFollow(dlUrl, zipPath, (pct) => { installState.progress = Math.round(pct * 0.8); });
+      installState.message = 'Đang giải nén PHP 8…';
+      installState.progress = 85;
+      fs.rmSync(STACK_PHP_DIR, { recursive: true, force: true });
+      await extractZipArchive(zipPath, STACK_PHP_DIR);
+      try { fs.unlinkSync(zipPath); } catch {}
+      ensurePhpIni(STACK_PHP_DIR);
+      installState.progress = 100;
+      installState.message = `Đã cài đặt ${zipName} thành công!`;
+      addLog('INFO', 'STACK', `Đã cài đặt PHP (${zipName})`);
+    } else if (component === 'mariadb') {
+      if (process.platform !== 'win32') throw new Error('Bộ cài MariaDB tự động dành cho Windows PC.');
+      installState.message = 'Đang tìm bản MariaDB 11.4 Windows x64…';
+      const meta = JSON.parse(await fetchTextFollow('https://downloads.mariadb.org/rest-api/mariadb/11.4/'));
+      const releases = meta.releases || {};
+      const latestKey = Object.keys(releases)[0];
+      const files = (releases[latestKey] && releases[latestKey].files) || [];
+      const winZip = files.find((f) => /winx64\.zip$/i.test(f.file_name || ''));
+      if (!winZip || !winZip.file_download_url) throw new Error('Không tìm thấy gói MariaDB winx64.zip');
+      const zipPath = path.join(STACK_DIR, 'mariadb.zip');
+      installState.message = `Đang tải ${winZip.file_name}…`;
+      await downloadFileFollow(winZip.file_download_url, zipPath, (pct) => { installState.progress = Math.round(pct * 0.75); });
+      installState.message = 'Đang giải nén & khởi tạo cơ sở dữ liệu…';
+      installState.progress = 82;
+      fs.rmSync(STACK_MARIADB_DIR, { recursive: true, force: true });
+      await extractZipArchive(zipPath, STACK_MARIADB_DIR);
+      try { fs.unlinkSync(zipPath); } catch {}
+      const instDb = findBinRecursive(STACK_MARIADB_DIR, 'mariadb-install-db.exe', 3) || findBinRecursive(STACK_MARIADB_DIR, 'mysql_install_db.exe', 3);
+      const dataSub = path.join(STACK_MARIADB_DIR, 'data');
+      if (instDb && !fs.existsSync(dataSub)) {
+        await new Promise((res) => execFile(instDb, [`--datadir=${dataSub}`], { timeout: 90000 }, () => res()));
+      }
+      const myIni = path.join(STACK_MARIADB_DIR, 'my.ini');
+      fs.writeFileSync(myIni, `[mysqld]\nport=3306\nbind-address=0.0.0.0\ndatadir=${dataSub.replace(/\\/g, '/')}\ncharacter-set-server=utf8mb4\n`, 'utf8');
+      installState.progress = 100;
+      installState.message = 'Đã cài đặt MariaDB 11.4 thành công!';
+      addLog('INFO', 'STACK', 'Đã cài đặt MariaDB 11.4');
+    } else if (component === 'apache') {
+      const bins = resolveStackBinaries();
+      if (bins.apache) {
+        installState.progress = 100;
+        installState.message = `Đã phát hiện Apache sẵn có: ${bins.apache}`;
+      } else {
+        throw new Error('Apache Lounge chặn tải tự động. Hãy tải Apache 2.4 Win64 ZIP từ apachelounge.com và giải nén vào zserver-data/stack/apache/ (hoặc cài XAMPP/Laragon).');
+      }
+    } else {
+      throw new Error('Thành phần không hợp lệ: ' + component);
+    }
+    installState.doneAt = nowIso();
+  } catch (err) {
+    installState.error = err.message;
+    installState.message = 'Lỗi: ' + err.message;
+    addLog('ERROR', 'STACK', `Cài ${component} thất bại: ${err.message}`);
+  } finally {
+    installState.active = false;
+  }
+}
+
+function stopStackService(service) {
+  const s = stackProcs[service];
+  if (!s) return;
+  if (s.proc) {
+    try { s.proc.kill(); } catch {}
+    s.proc = null;
+  }
+  s.running = false;
+  s.startedAt = null;
+}
+
+function startStackService(service, portOverride) {
+  const bins = resolveStackBinaries();
+  const s = stackProcs[service];
+  if (!s) return { ok: false, error: 'Dịch vụ không hợp lệ' };
+  stopStackService(service);
+  if (portOverride) s.port = parseInt(portOverride, 10) || s.port;
+
+  if (service === 'php_admin') {
+    if (!bins.php) return { ok: false, error: 'Chưa cài đặt PHP. Bấm Cài đặt PHP 1-click trước.' };
+    const router = ensureAdminRouter();
+    const args = ['-S', `0.0.0.0:${s.port}`];
+    if (bins.phpIni) args.push('-c', bins.phpIni);
+    args.push(router);
+    const p = spawn(bins.php, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    s.proc = p; s.running = true; s.error = null; s.startedAt = nowIso();
+    p.on('exit', () => { s.running = false; s.proc = null; });
+    addLog('INFO', 'STACK', `Đã bật Cổng PHP/phpMyAdmin/Adminer tại :${s.port}`);
+    return { ok: true, port: s.port };
+  }
+  if (service === 'apache') {
+    if (!bins.apache) return { ok: false, error: 'Chưa có Apache (httpd.exe) trên máy.' };
+    const conf = ensureApacheConf(bins.apache, s.port);
+    const p = spawn(bins.apache, ['-f', conf], { stdio: ['ignore', 'pipe', 'pipe'] });
+    s.proc = p; s.running = true; s.error = null; s.startedAt = nowIso();
+    p.stderr.on('data', (c) => { const t = c.toString().trim(); if (t) addLog('WARN', 'APACHE', t.slice(0, 200)); });
+    p.on('exit', (code) => { s.running = false; s.proc = null; if (code) s.error = `httpd exited (${code})`; });
+    addLog('INFO', 'STACK', `Đã bật Apache tại :${s.port}`);
+    return { ok: true, port: s.port };
+  }
+  if (service === 'mariadb') {
+    if (!bins.mariadb) return { ok: false, error: 'Chưa cài đặt MariaDB/MySQL.' };
+    const args = bins.mariadbIni ? [`--defaults-file=${bins.mariadbIni}`, '--console'] : ['--console'];
+    const p = spawn(bins.mariadb, args, { stdio: ['ignore', 'pipe', 'pipe'] });
+    s.proc = p; s.running = true; s.error = null; s.startedAt = nowIso();
+    p.on('exit', (code) => { s.running = false; s.proc = null; if (code) s.error = `mariadbd exited (${code})`; });
+    addLog('INFO', 'STACK', `Đã bật MariaDB tại :${s.port}`);
+    return { ok: true, port: s.port };
+  }
+  return { ok: false, error: 'Không rõ dịch vụ' };
+}
+
+function getStackStatus() {
+  const bins = resolveStackBinaries();
+  return {
+    ok: true,
+    platform: process.platform,
+    phpWasmSupported: true,
+    php: {
+      installed: Boolean(bins.php),
+      path: bins.php,
+      cgiPath: bins.phpCgi,
+      iniPath: bins.phpIni,
+      version: bins.php ? getPhpVersionSync(bins.php) : null
+    },
+    apache: {
+      installed: Boolean(bins.apache),
+      path: bins.apache,
+      confPath: bins.apacheConf,
+      running: stackProcs.apache.running,
+      port: stackProcs.apache.port,
+      error: stackProcs.apache.error
+    },
+    mariadb: {
+      installed: Boolean(bins.mariadb),
+      path: bins.mariadb,
+      iniPath: bins.mariadbIni,
+      running: stackProcs.mariadb.running,
+      port: stackProcs.mariadb.port,
+      error: stackProcs.mariadb.error
+    },
+    phpmyadmin: { installed: Boolean(bins.pmaDir), path: bins.pmaDir },
+    adminer: { installed: Boolean(bins.adminerEntry), path: bins.adminerEntry },
+    phpAdmin: {
+      running: stackProcs.php_admin.running,
+      port: stackProcs.php_admin.port
+    },
+    installing: { ...installState }
+  };
+}
+
+// ============================================================
 // Cloudflare Tunnel & DDNS
 // ============================================================
 const tunnelState = { proc: null, running: false, url: null, port: null, error: null };
@@ -1732,6 +2377,9 @@ async function handleApi(req, res, parsedUrl) {
     if (body.action === 'stop_all') {
       for (const h of config.hosts) await stopHost(h.id);
       await stopWebDav();
+      stopStackService('apache');
+      stopStackService('mariadb');
+      stopStackService('php_admin');
       return sendJson(res, 200, { ok: true, hosts: config.hosts.map(serializeHost) });
     }
     return sendJson(res, 400, { ok: false, error: 'Action không hợp lệ' });
@@ -2276,6 +2924,86 @@ async function handleApi(req, res, parsedUrl) {
     return sendJson(res, 200, { ok: true, ddns: { ...result, token: undefined, hasToken: Boolean(result.token) } });
   }
 
+  // ---- PHP / Apache / MariaDB / phpMyAdmin Stack ----
+  if (pathname === '/api/stack/status' && method === 'GET') {
+    return sendJson(res, 200, getStackStatus());
+  }
+  if (pathname === '/api/stack/install' && method === 'POST') {
+    const b = await readJson(req);
+    const comp = String(b.component || '').toLowerCase();
+    if (!['php', 'phpmyadmin', 'adminer', 'mariadb', 'apache'].includes(comp)) {
+      return sendJson(res, 400, { ok: false, error: 'Component không hợp lệ' });
+    }
+    if (installState.active) {
+      return sendJson(res, 409, { ok: false, error: `Đang cài đặt ${installState.component}` });
+    }
+    installStackComponent(comp);
+    return sendJson(res, 202, { ok: true, installing: { ...installState } });
+  }
+  if (pathname === '/api/stack/service' && method === 'POST') {
+    const b = await readJson(req);
+    const svc = String(b.service || '');
+    const action = String(b.action || 'start');
+    if (!stackProcs[svc]) return sendJson(res, 400, { ok: false, error: 'Dịch vụ không hợp lệ' });
+    if (action === 'stop') {
+      stopStackService(svc);
+      return sendJson(res, 200, { ok: true, stack: getStackStatus() });
+    }
+    const r = startStackService(svc, b.port);
+    return sendJson(res, r.ok ? 200 : 400, { ...r, stack: getStackStatus() });
+  }
+  if (pathname === '/api/stack/config' && method === 'GET') {
+    const target = parsedUrl.searchParams.get('target') || 'php';
+    const bins = resolveStackBinaries();
+    const map = {
+      php: bins.phpIni || path.join(STACK_PHP_DIR, 'php.ini'),
+      apache: bins.apacheConf || path.join(STACK_APACHE_DIR, 'httpd.conf'),
+      mariadb: bins.mariadbIni || path.join(STACK_MARIADB_DIR, 'my.ini')
+    };
+    const fp = map[target];
+    if (!fp) return sendJson(res, 400, { ok: false, error: 'target không hợp lệ' });
+    const content = fs.existsSync(fp) ? fs.readFileSync(fp, 'utf8') : `; Tệp cấu hình ${target} chưa tồn tại\n`;
+    return sendJson(res, 200, { ok: true, target, path: fp, content });
+  }
+  if (pathname === '/api/stack/config' && method === 'POST') {
+    const b = await readJson(req);
+    const target = String(b.target || 'php');
+    const bins = resolveStackBinaries();
+    const map = {
+      php: bins.phpIni || path.join(STACK_PHP_DIR, 'php.ini'),
+      apache: bins.apacheConf || path.join(STACK_APACHE_DIR, 'httpd.conf'),
+      mariadb: bins.mariadbIni || path.join(STACK_MARIADB_DIR, 'my.ini')
+    };
+    const fp = map[target];
+    if (!fp) return sendJson(res, 400, { ok: false, error: 'target không hợp lệ' });
+    fs.mkdirSync(path.dirname(fp), { recursive: true });
+    fs.writeFileSync(fp, String(b.content || ''), 'utf8');
+    addLog('INFO', 'STACK', `Đã lưu cấu hình ${target} (${fp})`);
+    return sendJson(res, 200, { ok: true, path: fp });
+  }
+  if (pathname === '/api/stack/php-exec' && method === 'POST') {
+    const b = await readJson(req);
+    const bins = resolveStackBinaries();
+    if (!bins.php) return sendJson(res, 400, { ok: false, error: 'Chưa cài đặt PHP trên máy' });
+    const tmpFile = path.join(STACK_DIR, `_exec_${crypto.randomBytes(4).toString('hex')}.php`);
+    fs.writeFileSync(tmpFile, String(b.code || ''), 'utf8');
+    const t0 = Date.now();
+    const args = bins.phpIni ? ['-c', bins.phpIni, tmpFile] : [tmpFile];
+    return await new Promise((resolve) => {
+      execFile(bins.php, args, { timeout: 15000, maxBuffer: 512 * 1024 }, (err, stdout, stderr) => {
+        try { fs.unlinkSync(tmpFile); } catch {}
+        sendJson(res, 200, {
+          ok: true,
+          stdout: String(stdout || ''),
+          stderr: String(stderr || ''),
+          exitCode: err ? (typeof err.code === 'number' ? err.code : 1) : 0,
+          durationMs: Date.now() - t0
+        });
+        resolve();
+      });
+    });
+  }
+
   // ---- Settings ----
   if (pathname === '/api/settings' && method === 'PUT') {
     const b = await readJson(req);
@@ -2367,6 +3095,9 @@ mainServer.listen(PORT, '0.0.0.0', async () => {
 // Graceful shutdown
 function shutdown() {
   stopTunnel();
+  stopStackService('apache');
+  stopStackService('mariadb');
+  stopStackService('php_admin');
   for (const id of hostRuntime.keys()) stopHost(id);
   stopWebDav();
   mainServer.close(() => process.exit(0));

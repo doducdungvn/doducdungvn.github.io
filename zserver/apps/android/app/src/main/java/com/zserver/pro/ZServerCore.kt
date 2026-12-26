@@ -604,6 +604,22 @@ class ZServerCore(private val context: Context, private val controlPort: Int = 9
             p == "/api/terminal/exec" && m == "POST" -> handleTerminal(parseBodyJson(req).optString("command"), out)
             p == "/api/http-test" && m == "POST" -> handleHttpTest(parseBodyJson(req), out)
 
+            // ---- PHP / phpMyAdmin / Adminer Stack ----
+            p == "/api/stack/status" && m == "GET" -> sendStackStatus(out)
+            p == "/api/stack/install" && m == "POST" -> handleStackInstall(parseBodyJson(req).optString("component"), out)
+            p == "/api/stack/config" && m == "GET" -> {
+                val ini = File(dataDir, "stack/php/php.ini")
+                val txt = if (ini.isFile) ini.readText(Charsets.UTF_8) else "; Z-Server Pro Android php.ini\nupload_max_filesize = 64M\npost_max_size = 64M\n"
+                sendJson(out, 200, JSONObject().put("ok", true).put("target", "php").put("path", ini.absolutePath).put("content", txt))
+            }
+            p == "/api/stack/config" && m == "POST" -> {
+                val ini = File(dataDir, "stack/php/php.ini")
+                ini.parentFile?.mkdirs()
+                ini.writeText(parseBodyJson(req).optString("content", ""), Charsets.UTF_8)
+                sendJson(out, 200, JSONObject().put("ok", true).put("path", ini.absolutePath))
+            }
+            p == "/api/stack/php-exec" && m == "POST" -> handlePhpExec(parseBodyJson(req).optString("code"), out)
+
             p == "/api/cron" && m == "GET" -> sendJson(out, 200, JSONObject().put("ok", true).put("cron", config.optJSONObject("cron")))
             p == "/api/cron/toggle" && m == "POST" -> {
                 val c = config.getJSONObject("cron")
@@ -804,6 +820,13 @@ class ZServerCore(private val context: Context, private val controlPort: Int = 9
                 else -> target
             }
             if (fileToServe.isFile) {
+                if (fileToServe.name.endsWith(".php", true)) {
+                    val phpCgi = findAndroidPhpBin("php-cgi")
+                    if (phpCgi != null) {
+                        executeAndroidPhpCgi(phpCgi, fileToServe, req, host, out)
+                        return
+                    }
+                }
                 val bytes = fileToServe.readBytes()
                 st.bytesOut.addAndGet(bytes.size.toLong())
                 writeResp(out, 200, "OK", mimeOf(fileToServe.name), bytes)
@@ -1125,6 +1148,125 @@ class ZServerCore(private val context: Context, private val controlPort: Int = 9
         val stream = if (code >= 400) conn.errorStream else conn.inputStream
         val respBody = stream?.bufferedReader()?.readText()?.take(200_000) ?: ""
         sendJson(out, 200, JSONObject().put("ok", true).put("status", code).put("statusText", conn.responseMessage ?: "").put("body", respBody).put("size", respBody.length).put("durationMs", System.currentTimeMillis() - t0))
+    }
+
+    // ------------------------------------------------------------
+    // PHP-CGI / phpMyAdmin / Adminer Stack (Android)
+    // ------------------------------------------------------------
+    private fun findAndroidPhpBin(name: String): File? {
+        val candidates = listOf(
+            File(dataDir, "bin/$name"),
+            File(dataDir, "stack/php/$name"),
+            File(context.applicationInfo.nativeLibraryDir, "lib$name.so")
+        )
+        return candidates.firstOrNull { it.isFile && it.canExecute() }
+    }
+
+    private fun executeAndroidPhpCgi(bin: File, script: File, req: HttpReq, host: JSONObject, out: OutputStream) {
+        val pb = ProcessBuilder(bin.absolutePath)
+        pb.directory(script.parentFile)
+        val env = pb.environment()
+        env["GATEWAY_INTERFACE"] = "CGI/1.1"
+        env["REDIRECT_STATUS"] = "200"
+        env["REQUEST_METHOD"] = req.method
+        env["SCRIPT_FILENAME"] = script.absolutePath
+        env["SCRIPT_NAME"] = req.path
+        env["DOCUMENT_ROOT"] = host.optString("root", htdocsDir.absolutePath)
+        env["CONTENT_TYPE"] = req.headers["content-type"] ?: ""
+        env["CONTENT_LENGTH"] = req.body.size.toString()
+        val proc = pb.start()
+        if (req.body.isNotEmpty()) {
+            proc.outputStream.use { it.write(req.body) }
+        } else {
+            proc.outputStream.close()
+        }
+        val raw = proc.inputStream.readBytes()
+        proc.waitFor(20, TimeUnit.SECONDS)
+        val marker = "\r\n\r\n".toByteArray(Charsets.ISO_8859_1)
+        var sep = -1
+        for (i in 0..raw.size - marker.size) {
+            if (raw[i] == marker[0] && raw[i + 1] == marker[1] && raw[i + 2] == marker[2] && raw[i + 3] == marker[3]) {
+                sep = i; break
+            }
+        }
+        val body = if (sep >= 0) raw.copyOfRange(sep + 4, raw.size) else raw
+        writeResp(out, 200, "OK", "text/html; charset=utf-8", body)
+    }
+
+    private fun sendStackStatus(out: OutputStream) {
+        val phpBin = findAndroidPhpBin("php")
+        val phpCgi = findAndroidPhpBin("php-cgi")
+        val pmaOk = File(dataDir, "stack/phpmyadmin/index.php").isFile
+        val admOk = File(dataDir, "stack/adminer/index.php").isFile
+        sendJson(out, 200, JSONObject().apply {
+            put("ok", true)
+            put("platform", "android")
+            put("phpWasmSupported", true)
+            put("php", JSONObject().put("installed", phpBin != null || phpCgi != null).put("path", phpBin?.absolutePath ?: JSONObject.NULL).put("version", if (phpBin != null) "PHP CLI" else JSONObject.NULL))
+            put("apache", JSONObject().put("installed", false).put("running", false).put("port", 8082))
+            put("mariadb", JSONObject().put("installed", false).put("running", false).put("port", 3306))
+            put("phpmyadmin", JSONObject().put("installed", pmaOk))
+            put("adminer", JSONObject().put("installed", admOk))
+            put("phpAdmin", JSONObject().put("running", false).put("port", 8089))
+            put("installing", JSONObject().put("active", false).put("progress", 0).put("message", ""))
+        })
+    }
+
+    private fun handleStackInstall(component: String, out: OutputStream) {
+        executor.execute {
+            try {
+                if (component == "adminer") {
+                    val dest = File(dataDir, "stack/adminer/index.php")
+                    dest.parentFile?.mkdirs()
+                    URL("https://www.adminer.org/latest.php").openStream().use { inp ->
+                        FileOutputStream(dest).use { inp.copyTo(it) }
+                    }
+                    addLog("INFO", "STACK", "Đã tải Adminer thành công")
+                } else if (component == "phpmyadmin") {
+                    val destDir = File(dataDir, "stack/phpmyadmin")
+                    destDir.mkdirs()
+                    val zipFile = File(dataDir, "stack/pma.zip")
+                    URL("https://files.phpmyadmin.net/phpMyAdmin/5.2.3/phpMyAdmin-5.2.3-all-languages.zip").openStream().use { inp ->
+                        FileOutputStream(zipFile).use { inp.copyTo(it) }
+                    }
+                    java.util.zip.ZipInputStream(FileInputStream(zipFile)).use { zis ->
+                        var entry = zis.nextEntry
+                        while (entry != null) {
+                            val rel = entry.name.substringAfter('/', entry.name)
+                            if (rel.isNotEmpty()) {
+                                val f = File(destDir, rel)
+                                if (entry.isDirectory) f.mkdirs()
+                                else {
+                                    f.parentFile?.mkdirs()
+                                    FileOutputStream(f).use { zis.copyTo(it) }
+                                }
+                            }
+                            entry = zis.nextEntry
+                        }
+                    }
+                    zipFile.delete()
+                    addLog("INFO", "STACK", "Đã cài phpMyAdmin 5.2.3 trên Android")
+                }
+            } catch (e: Exception) {
+                addLog("ERROR", "STACK", "Lỗi cài $component: ${e.message}")
+            }
+        }
+        sendJson(out, 202, JSONObject().put("ok", true))
+    }
+
+    private fun handlePhpExec(code: String, out: OutputStream) {
+        val phpBin = findAndroidPhpBin("php")
+            ?: return sendJson(out, 400, JSONObject().put("ok", false).put("error", "Chưa có binary PHP native trên Android — dùng PHP-WASM"))
+        val tmp = File(dataDir, "_exec_${System.currentTimeMillis()}.php")
+        tmp.writeText(code, Charsets.UTF_8)
+        try {
+            val t0 = System.currentTimeMillis()
+            val proc = ProcessBuilder(phpBin.absolutePath, tmp.absolutePath).start()
+            proc.waitFor(15, TimeUnit.SECONDS)
+            sendJson(out, 200, JSONObject().put("ok", true).put("stdout", proc.inputStream.bufferedReader().readText()).put("stderr", proc.errorStream.bufferedReader().readText()).put("durationMs", System.currentTimeMillis() - t0))
+        } finally {
+            tmp.delete()
+        }
     }
 
     private fun tickCron() {
