@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="vi" data-theme="light">
 <head>
 <meta charset="UTF-8">
@@ -2384,9 +2384,793 @@ input[type="range"]::-moz-range-thumb {
 }
 
 .hidden { display: none !important; }
+
+/* ==================== CAMSCANNER HUB + EDITOR UPGRADE ==================== */
+/* View switching */
+body[data-view="hub"] .app-shell { display: none !important; }
+body[data-view="hub"] #hubView { display: flex !important; }
+body[data-view="editor"] #hubView { display: none !important; }
+body[data-view="editor"] .app-shell { display: flex !important; }
+
+/* Clean CamScanner-like editor backdrop (no busy dot grid) */
+.stage {
+  background: #F2F4F7 !important;
+  background-image: none !important;
+}
+[data-theme="dark"] .stage {
+  background: #0C1016 !important;
+  background-image: none !important;
+}
+
+/* Top bar back button & CamScanner dashed-underline editable title */
+body[data-view="editor"] #pwaInstallBanner { display: none !important; }
+@media (min-width: 961px) {
+  .toast-container {
+    top: 64px;
+    bottom: auto;
+  }
+}
+.btn-back-hub {
+  height: 32px;
+  padding: 0 8px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 13px;
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.14s;
+}
+.btn-back-hub:hover { background: var(--bg-surface-2); }
+
+.doc-title-wrap {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 1.5px dashed var(--border-strong) !important;
+  border-radius: 0 !important;
+  padding: 2px 2px 3px !important;
+  max-width: 240px;
+}
+.doc-title-wrap:hover, .doc-title-wrap:focus-within {
+  border-bottom-color: var(--accent) !important;
+  box-shadow: none !important;
+  background: transparent !important;
+}
+.doc-title-input {
+  width: 190px;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 0;
+}
+.doc-title-edit-ico {
+  width: 13px;
+  height: 13px;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  pointer-events: none;
+}
+
+/* Floating Page Pager & Compare Row above filter strip / toolbar */
+.editor-float-row {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 62px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 17;
+}
+.editor-float-row.visible { display: flex; }
+
+.pager-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.1);
+  backdrop-filter: blur(8px);
+}
+[data-theme="dark"] .pager-pill {
+  background: rgba(22, 27, 34, 0.94);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+.pager-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.12s, opacity 0.12s;
+}
+.pager-btn:hover:not(:disabled) { background: var(--bg-surface-2); }
+.pager-btn:disabled { opacity: 0.3; cursor: default; }
+.pager-label {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  min-width: 34px;
+  text-align: center;
+}
+
+.compare-pill {
+  pointer-events: auto;
+  position: absolute;
+  right: 0;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.1);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  backdrop-filter: blur(8px);
+  transition: border-color 0.14s, background 0.14s, color 0.14s;
+  touch-action: manipulation;
+}
+[data-theme="dark"] .compare-pill {
+  background: rgba(22, 27, 34, 0.94);
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.45);
+}
+.compare-pill.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #FFFFFF;
+}
+
+.compare-indicator-badge {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.82);
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 600;
+  z-index: 19;
+  pointer-events: none;
+  display: none;
+}
+.compare-indicator-badge.visible { display: inline-flex; align-items: center; gap: 5px; }
+
+/* Upgrade Mobile Filter Dock to CamScanner Tall Cards + Bottom Action Bar with anchored Teal Checkmark */
+@media (max-width: 960px) {
+  body[data-view="editor"] .app-shell.dock-active .mobile-bottom-bar { display: none; }
+  body[data-view="editor"] .app-shell.dock-active .workspace { height: calc(100dvh - var(--topbar-h) - env(safe-area-inset-top, 0px)); }
+  body[data-view="editor"] .app-shell .topbar #btnInstallApp { display: none !important; }
+  body[data-view="editor"] .app-shell.dock-active .topbar #btnOpenCamera,
+  body[data-view="editor"] .app-shell.dock-active .topbar #btnAddFiles,
+  body[data-view="editor"] .app-shell.dock-active .topbar #btnOpenExport { display: none !important; }
+  body[data-view="editor"] .editor-float-row.dock-offset {
+    bottom: 174px;
+  }
+  .btn-back-hub .back-label { display: none; }
+  .btn-back-hub { width: 32px; padding: 0; justify-content: center; }
+  .doc-title-wrap { max-width: calc(100vw - 120px) !important; flex: 1; }
+  .doc-title-input { width: 100% !important; min-width: 72px; font-size: 14px; }
+  .topbar-right { flex-shrink: 0; }
+
+  .mobile-filter-dock {
+    padding: 9px 10px calc(8px + env(safe-area-inset-bottom, 0px));
+    gap: 8px;
+    border-radius: 16px 16px 0 0;
+    background: var(--bg-surface);
+  }
+  .mob-filter-strip { gap: 8px; padding-bottom: 1px; }
+  .mob-filter-chip {
+    flex: 0 0 74px;
+    height: 92px;
+    padding: 0;
+    gap: 0;
+    border-radius: 10px;
+    overflow: hidden;
+    border: 1.5px solid var(--border);
+    background: var(--bg-surface-2);
+    justify-content: space-between;
+  }
+  .mob-filter-chip.active {
+    border: 2px solid var(--accent);
+    background: var(--accent);
+    box-shadow: 0 3px 10px rgba(13, 148, 136, 0.28);
+  }
+  .mob-filter-thumb {
+    width: 100%;
+    flex: 1;
+    height: auto;
+    min-height: 62px;
+    border: none;
+    border-radius: 0;
+    background: #FFFFFF;
+  }
+  .mob-filter-name {
+    width: 100%;
+    padding: 4px 2px;
+    text-align: center;
+    font-size: 10.5px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--text-primary);
+    background: var(--bg-surface);
+  }
+  .mob-filter-chip.active .mob-filter-name {
+    background: var(--accent);
+    color: #FFFFFF;
+  }
+
+  /* CamScanner Bottom Action Bar inside Filter Dock: scrollable icons + anchored teal ✓ */
+  .mob-dock-actions.cs-action-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 2px;
+    border-top: 1px solid var(--border);
+  }
+  .cs-action-scroll {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding: 2px 0;
+  }
+  .cs-action-scroll::-webkit-scrollbar { display: none; }
+  .cs-act-btn {
+    flex: 0 0 auto;
+    min-width: 54px;
+    height: 46px;
+    padding: 4px 6px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--text-primary);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    font-size: 10.5px;
+    font-weight: 500;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .cs-act-btn:active { background: var(--bg-surface-2); }
+  .cs-act-btn .icon { width: 19px; height: 19px; color: var(--text-primary); }
+  .cs-act-btn.danger .icon, .cs-act-btn.danger { color: var(--danger); }
+
+  .cs-save-tick {
+    flex: 0 0 60px;
+    width: 60px;
+    height: 44px;
+    border: none;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #FFFFFF;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 10px rgba(13, 148, 136, 0.35);
+    cursor: pointer;
+  }
+  .cs-save-tick:active { background: var(--accent-hover); transform: scale(0.97); }
+  .cs-save-tick .icon { width: 22px; height: 22px; stroke-width: 2.6; }
+}
+
+/* ==================== HUB VIEW (CAMSCANNER HOME / FILES / TOOLS / SETTINGS) ==================== */
+#hubView {
+  display: none;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  background: var(--bg-app);
+  position: relative;
+  overflow: hidden;
+}
+
+.hub-frame {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-surface);
+  position: relative;
+}
+@media (min-width: 961px) {
+  #hubView { background: var(--bg-app); }
+  .hub-frame {
+    box-shadow: 0 0 0 1px var(--border), 0 10px 40px rgba(15, 23, 42, 0.06);
+  }
+}
+
+.hub-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 52px;
+  padding: calc(8px + env(safe-area-inset-top, 0px)) 16px 8px;
+  background: var(--bg-surface);
+  border-bottom: 1px solid var(--border);
+  flex-shrink: 0;
+}
+.hub-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+.hub-brand-mark {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hub-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hub-content {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14px 16px calc(92px + env(safe-area-inset-bottom, 0px));
+}
+.hub-pane { display: none; flex-direction: column; gap: 18px; }
+.hub-pane.active { display: flex; }
+
+/* Hub Search Bar */
+.hub-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.hub-search-wrap .search-ico {
+  position: absolute;
+  left: 13px;
+  width: 17px;
+  height: 17px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+.hub-search-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 36px 0 38px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-3);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 14px;
+  outline: none;
+  transition: border-color 0.14s, background 0.14s;
+}
+.hub-search-input:focus {
+  border-color: var(--accent);
+  background: var(--bg-surface);
+}
+.hub-search-clear {
+  position: absolute;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+/* Pastel Circular Quick Action Grid (4 columns, CamScanner style) */
+.hub-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px 8px;
+}
+.hub-icon-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 4px 2px;
+  border-radius: 12px;
+  transition: transform 0.12s, background 0.12s;
+}
+.hub-icon-tile:active { transform: scale(0.95); background: var(--bg-surface-2); }
+.hub-icon-circle {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+.hub-icon-circle .icon { width: 22px; height: 22px; stroke-width: 1.9; }
+.hub-icon-label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-primary);
+  text-align: center;
+  line-height: 1.25;
+  max-width: 82px;
+}
+
+/* Soft pastel palette matching CamScanner iOS */
+.tone-teal { background: #E6F7F5; color: #0D9488; }
+.tone-red { background: #FEECEC; color: #E11D48; }
+.tone-blue { background: #EBF3FF; color: #2563EB; }
+.tone-indigo { background: #EEF2FF; color: #4F46E5; }
+.tone-emerald { background: #ECFDF5; color: #059669; }
+.tone-amber { background: #FEF6E6; color: #D97706; }
+.tone-violet { background: #F3EEFF; color: #7C3AED; }
+.tone-sky { background: #E8F5FC; color: #0284C7; }
+[data-theme="dark"] .tone-teal { background: rgba(20, 184, 166, 0.16); color: #2DD4BF; }
+[data-theme="dark"] .tone-red { background: rgba(244, 63, 94, 0.16); color: #FB7185; }
+[data-theme="dark"] .tone-blue { background: rgba(59, 130, 246, 0.16); color: #60A5FA; }
+[data-theme="dark"] .tone-indigo { background: rgba(99, 102, 241, 0.16); color: #818CF8; }
+[data-theme="dark"] .tone-emerald { background: rgba(16, 185, 129, 0.16); color: #34D399; }
+[data-theme="dark"] .tone-amber { background: rgba(245, 158, 11, 0.16); color: #FBBF24; }
+[data-theme="dark"] .tone-violet { background: rgba(139, 92, 246, 0.16); color: #A78BFA; }
+[data-theme="dark"] .tone-sky { background: rgba(14, 165, 233, 0.16); color: #38BDF8; }
+
+/* Section headers */
+.hub-sec-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.hub-sec-title {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+.hub-sec-link {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+}
+.hub-sec-link:hover { color: var(--accent-text); }
+
+/* Recent / Library Document Cards */
+.doc-card-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.doc-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.14s;
+}
+.doc-card:hover { border-color: var(--border-strong); }
+.doc-card.selected { border-color: var(--accent); background: var(--accent-soft); }
+
+.doc-card-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.doc-card-check {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.doc-card-thumb {
+  width: 58px;
+  height: 74px;
+  border-radius: 7px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-2);
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.doc-card-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.doc-card-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.doc-card-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.doc-card-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.doc-card-snippet {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.doc-card-del {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.doc-card-del:hover { background: var(--danger-soft); color: var(--danger); }
+
+.doc-card-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.doc-card-actions .btn {
+  width: 100%;
+  height: 34px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--bg-surface-2);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  justify-content: center;
+  white-space: nowrap;
+}
+.doc-card-actions .btn:hover { background: var(--bg-surface-3); }
+.doc-card-actions .btn.accent-act { color: var(--accent-text); }
+
+.hub-empty-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 10px;
+  padding: 28px 16px;
+  border-radius: 12px;
+  border: 1.5px dashed var(--border-strong);
+  background: var(--bg-surface-2);
+  color: var(--text-secondary);
+}
+.hub-empty-box h3 { font-size: 14.5px; font-weight: 700; color: var(--text-primary); }
+.hub-empty-box p { font-size: 12.5px; max-width: 280px; }
+
+/* Files pane toolbar */
+.files-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.files-toolbar .hub-search-wrap { flex: 1; }
+.files-sort-select {
+  height: 40px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  outline: none;
+  flex-shrink: 0;
+}
+.files-sel-bar {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--accent-text);
+  flex-wrap: wrap;
+}
+.files-sel-bar.visible { display: flex; }
+.files-sel-btns { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+
+/* Tools category block */
+.tools-cat-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 10px;
+}
+
+/* Settings cards */
+.settings-group {
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.settings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.settings-row:last-child { border-bottom: none; }
+.settings-row-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.settings-row-title { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+.settings-row-sub { font-size: 11.5px; color: var(--text-muted); }
+.settings-select {
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface-2);
+  color: var(--text-primary);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  max-width: 155px;
+}
+
+/* Hub 5-slot Bottom Navigation with Raised Central Teal Camera+ FAB */
+.hub-bottom-nav {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  width: 100%;
+  max-width: 960px;
+  height: calc(60px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.06);
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  z-index: 40;
+}
+.hub-nav-btn {
+  height: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.14s;
+}
+.hub-nav-btn .icon { width: 21px; height: 21px; }
+.hub-nav-btn.active { color: var(--accent); font-weight: 700; }
+
+.hub-fab-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  height: 100%;
+}
+.hub-cam-fab {
+  position: absolute;
+  top: -18px;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 4px solid var(--bg-surface);
+  background: linear-gradient(135deg, #14B8A6 0%, #0D9488 100%);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 6px 20px rgba(13, 148, 136, 0.42);
+  cursor: pointer;
+  transition: transform 0.12s, box-shadow 0.12s;
+}
+.hub-cam-fab:hover { box-shadow: 0 8px 24px rgba(13, 148, 136, 0.5); }
+.hub-cam-fab:active { transform: scale(0.94); }
+.hub-cam-fab .icon { width: 26px; height: 26px; stroke-width: 2; }
 </style>
 </head>
-<body>
+<body data-view="hub">
 
 <!-- ==================== SVG ICON SPRITE ==================== -->
 <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg">
@@ -2436,6 +3220,19 @@ input[type="range"]::-moz-range-thumb {
   <symbol id="i-smartphone" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></symbol>
   <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><line x1="12" y1="2" x2="12" y2="5"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="2" y1="12" x2="5" y2="12"/><line x1="19" y1="12" x2="22" y2="12"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5.5v-6.5h-5V21H4a1 1 0 0 1-1-1z"/></symbol>
+  <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-3.6 3.6-6 8-6s8 2.4 8 6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></symbol>
+  <symbol id="i-chevron-left" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
+  <symbol id="i-chevron-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><rect x="3" y="5" width="7" height="14" rx="1"/><rect x="14" y="5" width="7" height="14" rx="1"/><line x1="12" y1="3" x2="12" y2="21"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></symbol>
+  <symbol id="i-image-plus" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m21 15-4.5-4.5L7 21"/></symbol>
+  <symbol id="i-camera-plus" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><line x1="12" y1="10" x2="12" y2="16"/><line x1="9" y1="13" x2="15" y2="13"/></symbol>
+  <symbol id="i-long-img" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2"/><line x1="6" y1="9" x2="18" y2="9"/><line x1="6" y1="15" x2="18" y2="15"/></symbol>
+  <symbol id="i-merge" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-3"/><path d="m9 9 3 3-3 3"/><path d="m15 9-3 3 3 3"/></symbol>
 </svg>
 
 <!-- Hidden File Inputs -->
@@ -2445,17 +3242,298 @@ input[type="range"]::-moz-range-thumb {
 <input type="file" id="idFrontInput" accept="image/jpeg,image/png,image/webp" hidden>
 <input type="file" id="idBackInput" accept="image/jpeg,image/png,image/webp" hidden>
 
-<!-- ==================== APP SHELL ==================== -->
-<div class="app-shell">
+<!-- ==================== CAMSCANNER-STYLE HUB VIEW ==================== -->
+<div id="hubView" role="region" aria-label="Trang chủ ScanPro">
+  <div class="hub-frame">
+    <header class="hub-header">
+      <div class="hub-brand">
+        <span class="hub-brand-mark"><svg class="icon icon-sm"><use href="#i-scan"/></svg></span>
+        <span>ScanPro</span>
+      </div>
+      <div class="hub-header-right">
+        <div id="hubCvPill" class="cv-pill loading" title="Trạng thái OpenCV.js">
+          <span class="cv-dot"></span>
+          <span class="cv-label" id="hubCvText">OpenCV</span>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm hidden" id="btnHubInstallApp" title="Cài đặt ứng dụng">
+          <svg class="icon icon-sm"><use href="#i-smartphone"/></svg>
+          <span class="hide-mobile">Cài app</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-icon" id="btnHubToggleTheme" title="Chuyển chế độ Sáng / Tối">
+          <svg class="icon" id="hubThemeIcon"><use href="#i-moon"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="hub-content">
+      <!-- HOME PANE -->
+      <section class="hub-pane active" id="hubPane-home">
+        <div class="hub-search-wrap">
+          <svg class="icon search-ico"><use href="#i-search"/></svg>
+          <input type="search" id="hubSearchInput" class="hub-search-input" placeholder='Tìm kiếm tài liệu hoặc chữ trong ảnh...' autocomplete="off">
+          <button type="button" class="hub-search-clear hidden" id="btnHubSearchClear" title="Xóa tìm kiếm"><svg class="icon icon-sm"><use href="#i-x"/></svg></button>
+        </div>
+
+        <div class="hub-icon-grid" aria-label="Thao tác nhanh">
+          <button type="button" class="hub-icon-tile" data-hub-action="camera">
+            <span class="hub-icon-circle tone-teal"><svg class="icon"><use href="#i-scan"/></svg></span>
+            <span class="hub-icon-label">Quét</span>
+          </button>
+          <button type="button" class="hub-icon-tile" data-hub-action="import-pdf">
+            <span class="hub-icon-circle tone-red"><svg class="icon"><use href="#i-file"/></svg></span>
+            <span class="hub-icon-label">Nhập PDF</span>
+          </button>
+          <button type="button" class="hub-icon-tile" data-hub-action="import-img">
+            <span class="hub-icon-circle tone-blue"><svg class="icon"><use href="#i-image-plus"/></svg></span>
+            <span class="hub-icon-label">Nhập ảnh</span>
+          </button>
+          <button type="button" class="hub-icon-tile" data-hub-action="merge-pdf">
+            <span class="hub-icon-circle tone-indigo"><svg class="icon"><use href="#i-merge"/></svg></span>
+            <span class="hub-icon-label">Ghép PDF</span>
+          </button>
+          <button type="button" class="hub-icon-tile" data-hub-action="idcard">
+            <span class="hub-icon-circle tone-emerald"><svg class="icon"><use href="#i-idcard"/></svg></span>
+            <span class="hub-icon-label">Thẻ ID</span>
+          </button>
+          <button type="button" class="hub-icon-tile" data-hub-action="ocr">
+            <span class="hub-icon-circle tone-teal"><svg class="icon"><use href="#i-text"/></svg></span>
+            <span class="hub-icon-label">Trích xuất chữ</span>
+          </button>
+          <button type="button" class="hub-icon-tile" data-hub-action="long-img">
+            <span class="hub-icon-circle tone-sky"><svg class="icon"><use href="#i-long-img"/></svg></span>
+            <span class="hub-icon-label">Ảnh dài</span>
+          </button>
+          <button type="button" class="hub-icon-tile" data-hub-action="all-tools">
+            <span class="hub-icon-circle tone-violet"><svg class="icon"><use href="#i-wrench"/></svg></span>
+            <span class="hub-icon-label">Tất cả</span>
+          </button>
+        </div>
+
+        <div>
+          <div class="hub-sec-head" style="margin-bottom:10px;">
+            <span class="hub-sec-title">Gần đây</span>
+            <button type="button" class="hub-sec-link" id="btnHubSeeAll">Xem tất cả <svg class="icon icon-sm"><use href="#i-chevron-right"/></svg></button>
+          </div>
+          <div class="doc-card-list" id="hubRecentList"></div>
+        </div>
+      </section>
+
+      <!-- FILES LIBRARY PANE -->
+      <section class="hub-pane" id="hubPane-files">
+        <div class="hub-sec-head">
+          <span class="hub-sec-title" style="font-size:20px;">Tập tin</span>
+          <span style="font-size:12px;color:var(--text-muted);" id="hubFilesCount">0 tài liệu</span>
+        </div>
+        <div class="files-toolbar">
+          <div class="hub-search-wrap">
+            <svg class="icon search-ico"><use href="#i-search"/></svg>
+            <input type="search" id="hubFilesSearch" class="hub-search-input" placeholder="Tìm theo tên hoặc nội dung OCR..." autocomplete="off">
+          </div>
+          <select id="hubFilesSort" class="files-sort-select" aria-label="Sắp xếp tài liệu">
+            <option value="newest">Mới nhất</option>
+            <option value="name">Tên A–Z</option>
+          </select>
+        </div>
+        <div class="files-sel-bar" id="filesSelectionBar">
+          <span id="filesSelCount">Đã chọn 0</span>
+          <div class="files-sel-btns">
+            <button type="button" class="btn btn-primary btn-sm" id="btnMergeSelectedDocs"><svg class="icon icon-sm"><use href="#i-merge"/></svg>Hợp nhất</button>
+            <button type="button" class="btn btn-danger btn-sm" id="btnDeleteSelectedDocs"><svg class="icon icon-sm"><use href="#i-trash"/></svg>Xóa</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnClearDocSelection">Bỏ chọn</button>
+          </div>
+        </div>
+        <div class="doc-card-list" id="hubFilesList"></div>
+      </section>
+
+      <!-- TOOLS PANE -->
+      <section class="hub-pane" id="hubPane-tools">
+        <div class="hub-sec-head">
+          <span class="hub-sec-title" style="font-size:20px;">Công cụ</span>
+        </div>
+
+        <div>
+          <div class="tools-cat-title">Quét & Nhập</div>
+          <div class="hub-icon-grid">
+            <button type="button" class="hub-icon-tile" data-hub-action="camera">
+              <span class="hub-icon-circle tone-teal"><svg class="icon"><use href="#i-camera"/></svg></span>
+              <span class="hub-icon-label">Quét tài liệu</span>
+            </button>
+            <button type="button" class="hub-icon-tile" data-hub-action="camera-batch">
+              <span class="hub-icon-circle tone-sky"><svg class="icon"><use href="#i-layers"/></svg></span>
+              <span class="hub-icon-label">Quét nhiều trang</span>
+            </button>
+            <button type="button" class="hub-icon-tile" data-hub-action="idcard">
+              <span class="hub-icon-circle tone-emerald"><svg class="icon"><use href="#i-idcard"/></svg></span>
+              <span class="hub-icon-label">Thẻ ID / CCCD</span>
+            </button>
+            <button type="button" class="hub-icon-tile" data-hub-action="import-img">
+              <span class="hub-icon-circle tone-blue"><svg class="icon"><use href="#i-image-plus"/></svg></span>
+              <span class="hub-icon-label">Nhập ảnh</span>
+            </button>
+            <button type="button" class="hub-icon-tile" data-hub-action="import-pdf">
+              <span class="hub-icon-circle tone-red"><svg class="icon"><use href="#i-file"/></svg></span>
+              <span class="hub-icon-label">Nhập tệp PDF</span>
+            </button>
+            <button type="button" class="hub-icon-tile" data-hub-action="ocr">
+              <span class="hub-icon-circle tone-teal"><svg class="icon"><use href="#i-text"/></svg></span>
+              <span class="hub-icon-label">Trích xuất văn bản</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="tools-cat-title">Chuyển đổi & Xuất</div>
+          <div class="hub-icon-grid">
+            <button type="button" class="hub-icon-tile" data-hub-action="export-pdf">
+              <span class="hub-icon-circle tone-red"><svg class="icon"><use href="#i-download"/></svg></span>
+              <span class="hub-icon-label">Xuất PDF</span>
+            </button>
+            <button type="button" class="hub-icon-tile" data-hub-action="long-img">
+              <span class="hub-icon-circle tone-sky"><svg class="icon"><use href="#i-long-img"/></svg></span>
+              <span class="hub-icon-label">Ghép Ảnh dài</span>
+            </button>
+            <button type="button" class="hub-icon-tile" data-hub-action="merge-pdf">
+              <span class="hub-icon-circle tone-indigo"><svg class="icon"><use href="#i-merge"/></svg></span>
+              <span class="hub-icon-label">Hợp nhất tập tin</span>
+            </button>
+            <button type="button" class="hub-icon-tile" data-hub-action="print">
+              <span class="hub-icon-circle tone-emerald"><svg class="icon"><use href="#i-printer"/></svg></span>
+              <span class="hub-icon-label">In tài liệu</span>
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div class="tools-cat-title">Chỉnh sửa</div>
+          <div class="hub-icon-grid">
+            <button type="button" class="hub-icon-tile" data-hub-action="tool-signature">
+              <span class="hub-icon-circle tone-teal"><svg class="icon"><use href="#i-pen"/></svg></span>
+              <span class="hub-icon-label">Ký tên</span>
+            </button>
+            <button type="button" class="hub-icon-tile" data-hub-action="tool-watermark">
+              <span class="hub-icon-circle tone-indigo"><svg class="icon"><use href="#i-stamp"/></svg></span>
+              <span class="hub-icon-label">Thêm logo mờ</span>
+            </button>
+            <button type="button" class="hub-icon-tile" data-hub-action="tool-eraser">
+              <span class="hub-icon-circle tone-emerald"><svg class="icon"><use href="#i-eraser"/></svg></span>
+              <span class="hub-icon-label">Xóa thông minh</span>
+            </button>
+            <button type="button" class="hub-icon-tile" data-hub-action="tool-crop">
+              <span class="hub-icon-circle tone-amber"><svg class="icon"><use href="#i-crop"/></svg></span>
+              <span class="hub-icon-label">Cắt viền & Xoay</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS PANE -->
+      <section class="hub-pane" id="hubPane-settings">
+        <div class="hub-sec-head">
+          <span class="hub-sec-title" style="font-size:20px;">Cài đặt</span>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <span class="settings-row-title">Giao diện Sáng / Tối</span>
+              <span class="settings-row-sub">Chuyển đổi nhanh tông màu dễ nhìn</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnSettingsTheme">Đổi giao diện</button>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <span class="settings-row-title">Bộ lọc mặc định sau khi chụp</span>
+              <span class="settings-row-sub">Tự động áp dụng ngay khi chụp ảnh mới</span>
+            </div>
+            <select id="selDefaultFilter" class="settings-select">
+              <option value="magic">Magic Pro</option>
+              <option value="original">Bản gốc</option>
+              <option value="shadow">Không bóng</option>
+              <option value="bw">Đen trắng</option>
+              <option value="gray">Thang xám</option>
+              <option value="lighten">Làm sáng</option>
+            </select>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <span class="settings-row-title">Chế độ camera mặc định</span>
+              <span class="settings-row-sub">Mở camera ở chế độ Chụp đơn hay Liên tục</span>
+            </div>
+            <select id="selDefaultCamMode" class="settings-select">
+              <option value="single">Chụp đơn</option>
+              <option value="batch">Chụp liên tục</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <span class="settings-row-title">Bộ xử lý ảnh OpenCV.js</span>
+              <span class="settings-row-sub" id="settingsCvStatus">Đang kiểm tra...</span>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" id="btnSettingsRetryCv">Tải lại</button>
+          </div>
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <span class="settings-row-title">Cài đặt ScanPro lên thiết bị</span>
+              <span class="settings-row-sub">Chạy toàn màn hình như ứng dụng thật, hỗ trợ offline</span>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="btnSettingsInstall">Cài đặt</button>
+          </div>
+        </div>
+
+        <div class="settings-group">
+          <div class="settings-row">
+            <div class="settings-row-info">
+              <span class="settings-row-title">Dữ liệu lưu cục bộ trên máy</span>
+              <span class="settings-row-sub" id="settingsStorageInfo">100% riêng tư, không tải lên máy chủ</span>
+            </div>
+            <button type="button" class="btn btn-danger btn-sm" id="btnSettingsClearAll">Xóa tất cả</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- SIGNATURE 5-SLOT BOTTOM NAV WITH RAISED TEAL CAMERA+ FAB -->
+    <nav class="hub-bottom-nav" aria-label="Điều hướng chính">
+      <button type="button" class="hub-nav-btn active" data-hub-tab="home">
+        <svg class="icon"><use href="#i-home"/></svg>
+        <span>Trang chủ</span>
+      </button>
+      <button type="button" class="hub-nav-btn" data-hub-tab="files">
+        <svg class="icon"><use href="#i-folder"/></svg>
+        <span>Tập tin</span>
+      </button>
+      <div class="hub-fab-slot">
+        <button type="button" class="hub-cam-fab" id="btnHubCameraFab" title="Chụp tài liệu mới" aria-label="Chụp tài liệu mới">
+          <svg class="icon"><use href="#i-camera-plus"/></svg>
+        </button>
+      </div>
+      <button type="button" class="hub-nav-btn" data-hub-tab="tools">
+        <svg class="icon"><use href="#i-wrench"/></svg>
+        <span>Công cụ</span>
+      </button>
+      <button type="button" class="hub-nav-btn" data-hub-tab="settings">
+        <svg class="icon"><use href="#i-settings"/></svg>
+        <span>Cài đặt</span>
+      </button>
+    </nav>
+  </div>
+</div>
+
+<!-- ==================== APP SHELL (EDITOR VIEW) ==================== -->
+<div class="app-shell" id="editorView">
   <!-- TOP BAR -->
   <header class="topbar">
     <div class="topbar-left">
-      <div class="brand" title="ScanPro — Quét tài liệu 100% phía Client">
-        <span class="brand-mark"><svg class="icon icon-sm"><use href="#i-scan"/></svg></span>
-        <span>ScanPro</span>
-      </div>
+      <button type="button" class="btn-back-hub" id="btnBackToHub" title="Quay về Trang chủ (tự động lưu)">
+        <svg class="icon"><use href="#i-chevron-left"/></svg>
+        <span class="back-label">Trang chủ</span>
+      </button>
       <div class="doc-title-wrap" title="Nhấp để đổi tên tài liệu">
-        <input type="text" id="docTitleInput" class="doc-title-input" value="Tai_lieu_scan" aria-label="Tên tài liệu">
+        <input type="text" id="docTitleInput" class="doc-title-input" value="ScanPro" aria-label="Tên tài liệu">
+        <svg class="icon doc-title-edit-ico"><use href="#i-edit"/></svg>
       </div>
       <div id="cvStatusPill" class="cv-pill loading" title="Trạng thái thư viện thị giác máy tính OpenCV.js">
         <span class="cv-dot"></span>
@@ -2586,16 +3664,39 @@ input[type="range"]::-moz-range-thumb {
         </button>
       </div>
 
-      <!-- Mobile Quick Filter & Save Dock (shown directly after capture on <= 960px) -->
+      <!-- Compare Active Badge -->
+      <div class="compare-indicator-badge" id="compareIndicatorBadge">
+        <svg class="icon icon-sm"><use href="#i-compare"/></svg>
+        <span>Đang xem ảnh gốc</span>
+      </div>
+
+      <!-- Floating Pager (◀ 1/N ▶) + Compare Pill (CamScanner style) -->
+      <div class="editor-float-row" id="editorFloatRow">
+        <div class="pager-pill" aria-label="Chuyển trang">
+          <button type="button" class="pager-btn" id="btnPrevPage" title="Trang trước"><svg class="icon icon-sm"><use href="#i-chevron-left"/></svg></button>
+          <span class="pager-label" id="pageIndicatorLabel">1/1</span>
+          <button type="button" class="pager-btn" id="btnNextPage" title="Trang sau"><svg class="icon icon-sm"><use href="#i-chevron-right"/></svg></button>
+        </div>
+        <button type="button" class="compare-pill" id="btnCompareToggle" title="Nhấn hoặc giữ để so sánh với ảnh gốc">
+          <svg class="icon icon-sm"><use href="#i-compare"/></svg>
+          <span>So sánh</span>
+        </button>
+      </div>
+
+      <!-- Mobile Quick Filter & Action Dock (CamScanner Editor Style) -->
       <div class="mobile-filter-dock" id="mobileFilterDock">
         <div class="mob-filter-strip" id="mobFilterStrip">
           <button type="button" class="mob-filter-chip" data-mob-filter="original">
             <div class="mob-filter-thumb"><canvas id="mfp-original" width="84" height="56"></canvas></div>
-            <span class="mob-filter-name">Ảnh gốc</span>
+            <span class="mob-filter-name">Bản gốc</span>
           </button>
           <button type="button" class="mob-filter-chip active" data-mob-filter="magic">
             <div class="mob-filter-thumb"><canvas id="mfp-magic" width="84" height="56"></canvas></div>
-            <span class="mob-filter-name">Magic</span>
+            <span class="mob-filter-name">Magic Pro</span>
+          </button>
+          <button type="button" class="mob-filter-chip" data-mob-filter="shadow">
+            <div class="mob-filter-thumb"><canvas id="mfp-shadow" width="84" height="56"></canvas></div>
+            <span class="mob-filter-name">Không bóng</span>
           </button>
           <button type="button" class="mob-filter-chip" data-mob-filter="bw">
             <div class="mob-filter-thumb"><canvas id="mfp-bw" width="84" height="56"></canvas></div>
@@ -2609,23 +3710,39 @@ input[type="range"]::-moz-range-thumb {
             <div class="mob-filter-thumb"><canvas id="mfp-lighten" width="84" height="56"></canvas></div>
             <span class="mob-filter-name">Làm sáng</span>
           </button>
-          <button type="button" class="mob-filter-chip" data-mob-filter="shadow">
-            <div class="mob-filter-thumb"><canvas id="mfp-shadow" width="84" height="56"></canvas></div>
-            <span class="mob-filter-name">Khử bóng</span>
-          </button>
         </div>
-        <div class="mob-dock-actions">
-          <button type="button" class="btn btn-danger" id="btnDockRetake">
-            <svg class="icon icon-sm"><use href="#i-rot-l"/></svg>Chụp lại
-          </button>
-          <button type="button" class="btn btn-secondary" id="btnDockCrop">
-            <svg class="icon icon-sm"><use href="#i-crop"/></svg>Cắt viền
-          </button>
-          <button type="button" class="btn btn-secondary" id="btnDockAddCam">
-            <svg class="icon icon-sm"><use href="#i-camera"/></svg>Chụp thêm
-          </button>
-          <button type="button" class="btn btn-primary" id="btnDockSave">
-            <svg class="icon icon-sm"><use href="#i-download"/></svg>Lưu
+        <div class="mob-dock-actions cs-action-bar">
+          <div class="cs-action-scroll">
+            <button type="button" class="cs-act-btn" id="btnDockAddCam" title="Chụp thêm trang">
+              <svg class="icon"><use href="#i-camera-plus"/></svg><span>Nhập</span>
+            </button>
+            <button type="button" class="cs-act-btn" id="btnDockRotL" title="Xoay trái 90°">
+              <svg class="icon"><use href="#i-rot-l"/></svg><span>Trái</span>
+            </button>
+            <button type="button" class="cs-act-btn" id="btnDockCrop" title="Cắt viền">
+              <svg class="icon"><use href="#i-crop"/></svg><span>Cắt</span>
+            </button>
+            <button type="button" class="cs-act-btn" id="btnDockOcr" title="Trích xuất văn bản OCR">
+              <svg class="icon"><use href="#i-text"/></svg><span>OCR</span>
+            </button>
+            <button type="button" class="cs-act-btn" id="btnDockSign" title="Ký tên">
+              <svg class="icon"><use href="#i-pen"/></svg><span>Ký tên</span>
+            </button>
+            <button type="button" class="cs-act-btn" id="btnDockEraser" title="Tẩy vết bẩn">
+              <svg class="icon"><use href="#i-eraser"/></svg><span>Tẩy</span>
+            </button>
+            <button type="button" class="cs-act-btn" id="btnDockWm" title="Đóng dấu">
+              <svg class="icon"><use href="#i-stamp"/></svg><span>Dấu</span>
+            </button>
+            <button type="button" class="cs-act-btn" id="btnDockAdjust" title="Chỉnh sáng/tương phản/độ nghiêng">
+              <svg class="icon"><use href="#i-sliders"/></svg><span>Chỉnh</span>
+            </button>
+            <button type="button" class="cs-act-btn danger" id="btnDockRetake" title="Hủy trang này và chụp lại">
+              <svg class="icon"><use href="#i-trash"/></svg><span>Chụp lại</span>
+            </button>
+          </div>
+          <button type="button" class="cs-save-tick" id="btnDockSave" title="Xác nhận & Lưu / Chia sẻ" aria-label="Lưu tài liệu">
+            <svg class="icon"><use href="#i-check"/></svg>
           </button>
         </div>
       </div>
@@ -3396,6 +4513,9 @@ input[type="range"]::-moz-range-thumb {
         <button type="button" class="btn btn-secondary btn-full" id="btnExportAllZip" style="height:40px;">
           <svg class="icon icon-sm"><use href="#i-layers"/></svg>Lưu toàn bộ các trang (.zip)
         </button>
+        <button type="button" class="btn btn-secondary btn-full" id="btnExportLongImg" style="height:40px;">
+          <svg class="icon icon-sm"><use href="#i-long-img"/></svg>Ghép tất cả thành Ảnh dài (JPG/PNG)
+        </button>
       </div>
     </div>
   </div>
@@ -3462,7 +4582,7 @@ const PDFJS_WORKER_URL = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174
 const MAX_IMPORT_DIM = 2400;
 const MAX_WARP_DIM = 2200;
 const DB_NAME = 'ScanProDB';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 const TAB_TITLES = {
   pages: 'Danh sách trang',
@@ -3515,8 +4635,58 @@ function clamp(v, min, max) {
   return v < min ? min : (v > max ? max : v);
 }
 
+function formatDocTitleNow() {
+  const d = new Date();
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yy = String(d.getFullYear()).slice(-2);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `ScanPro ${dd}-${mm}-${yy} ${hh}.${mi}`;
+}
+
+function formatDateTimeShort(ts) {
+  const d = new Date(ts || Date.now());
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  const yy = String(d.getFullYear()).slice(-2);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mi = String(d.getMinutes()).padStart(2, '0');
+  return `${dd}/${mm}/${yy} ${hh}:${mi}`;
+}
+
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem('scanpro_settings');
+    if (raw) return JSON.parse(raw) || {};
+  } catch (_) {}
+  return {};
+}
+
+function saveSettings() {
+  try {
+    localStorage.setItem('scanpro_settings', JSON.stringify({
+      defaultFilter: state.defaultFilter,
+      defaultCamBatch: !!state.defaultCamBatch
+    }));
+  } catch (_) {}
+}
+
+const _savedSettings = loadSettings();
+
 const state = {
-  docTitle: `Tai_lieu_scan_${formatDateCompact()}`,
+  docTitle: formatDocTitleNow(),
+  documents: [],
+  activeDocId: null,
+  activeView: 'hub',
+  hubTab: 'home',
+  hubSearch: '',
+  hubFilesSearch: '',
+  hubSort: 'newest',
+  selectedDocIds: new Set(),
+  compareOriginal: false,
+  defaultFilter: _savedSettings.defaultFilter || 'magic',
+  defaultCamBatch: !!_savedSettings.defaultCamBatch,
   pages: [],
   activePageId: null,
   activeTab: 'crop',
@@ -3652,6 +4822,7 @@ function openDB() {
       if (!db.objectStoreNames.contains('meta')) db.createObjectStore('meta', { keyPath: 'key' });
       if (!db.objectStoreNames.contains('pages')) db.createObjectStore('pages', { keyPath: 'id' });
       if (!db.objectStoreNames.contains('signatures')) db.createObjectStore('signatures', { keyPath: 'id' });
+      if (!db.objectStoreNames.contains('documents')) db.createObjectStore('documents', { keyPath: 'id' });
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error || new Error('Lỗi mở IndexedDB'));
@@ -3727,13 +4898,46 @@ function scheduleSave() {
   }, 350);
 }
 
+function buildDocRecordFromState(idOverride = null, createdAtOverride = null) {
+  const firstThumb = state.pages[0]?.thumbDataUrl || state.pages[0]?.rawDataUrl || '';
+  const ocrJoined = state.pages.map(p => (p.ocrText || '').trim()).filter(Boolean).join(' ').slice(0, 220);
+  const now = Date.now();
+  return {
+    id: idOverride || state.activeDocId || uid('doc'),
+    title: (state.docTitle || '').trim() || formatDocTitleNow(),
+    createdAt: createdAtOverride || now,
+    updatedAt: now,
+    pageCount: state.pages.length,
+    thumbDataUrl: firstThumb,
+    ocrPreview: ocrJoined,
+    pages: state.pages.map(serializePage)
+  };
+}
+
+function upsertLocalDocSummary(docRec) {
+  const idx = state.documents.findIndex(d => d.id === docRec.id);
+  const entry = { ...docRec };
+  if (idx >= 0) state.documents[idx] = entry;
+  else state.documents.unshift(entry);
+  state.documents.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+}
+
 async function saveSessionNow() {
   try {
     const db = await openDB();
+    let docRec = null;
+    if (state.pages.length > 0) {
+      const existing = state.documents.find(d => d.id === state.activeDocId);
+      if (!state.activeDocId) state.activeDocId = uid('doc');
+      docRec = buildDocRecordFromState(state.activeDocId, existing?.createdAt || Date.now());
+      upsertLocalDocSummary(docRec);
+    }
+
     await new Promise((resolve, reject) => {
-      const tx = db.transaction(['meta', 'pages'], 'readwrite');
+      const tx = db.transaction(['meta', 'pages', 'documents'], 'readwrite');
       const metaStore = tx.objectStore('meta');
       metaStore.put({ key: 'docTitle', value: state.docTitle });
+      metaStore.put({ key: 'activeDocId', value: state.activeDocId });
       metaStore.put({ key: 'activePageId', value: state.activePageId });
       metaStore.put({ key: 'pageOrder', value: state.pages.map(p => p.id) });
       metaStore.put({ key: 'theme', value: state.theme });
@@ -3743,9 +4947,18 @@ async function saveSessionNow() {
       for (const p of state.pages) {
         pageStore.put(serializePage(p));
       }
+
+      if (docRec) {
+        tx.objectStore('documents').put(docRec);
+      }
       tx.oncomplete = () => resolve();
       tx.onerror = () => reject(tx.error);
     });
+    if (state.activeView === 'hub') {
+      renderHubHome();
+      renderHubFiles();
+    }
+    updateSettingsStorageInfo();
   } catch (err) {
     console.warn('Lưu IndexedDB thất bại:', err);
   }
@@ -3779,32 +4992,55 @@ async function loadSession() {
     if (metaMap.get('theme') === 'dark' || metaMap.get('theme') === 'light') {
       applyTheme(metaMap.get('theme'), false);
     }
-    if (typeof metaMap.get('docTitle') === 'string' && metaMap.get('docTitle').trim()) {
-      state.docTitle = metaMap.get('docTitle');
-      getEl('docTitleInput').value = state.docTitle;
-    }
 
     const sigs = await idbGetAll('signatures');
     state.signatures = sigs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
 
-    const storedPages = await idbGetAll('pages');
-    if (storedPages.length > 0) {
-      const pageMap = new Map(storedPages.map(p => [p.id, p]));
-      const order = Array.isArray(metaMap.get('pageOrder')) ? metaMap.get('pageOrder') : [];
-      const ordered = [];
-      for (const id of order) {
-        if (pageMap.has(id)) {
-          ordered.push(hydratePage(pageMap.get(id)));
-          pageMap.delete(id);
-        }
-      }
-      for (const rem of pageMap.values()) ordered.push(hydratePage(rem));
-      state.pages = ordered;
-      const savedActive = metaMap.get('activePageId');
-      state.activePageId = state.pages.some(p => p.id === savedActive)
-        ? savedActive
-        : state.pages[0].id;
+    let docs = [];
+    try {
+      docs = await idbGetAll('documents');
+    } catch (_) {
+      docs = [];
     }
+
+    // Auto-migrate legacy v1 pages store into v2 documents store once
+    if (docs.length === 0) {
+      const storedPages = await idbGetAll('pages');
+      if (storedPages.length > 0) {
+        const pageMap = new Map(storedPages.map(p => [p.id, p]));
+        const order = Array.isArray(metaMap.get('pageOrder')) ? metaMap.get('pageOrder') : [];
+        const ordered = [];
+        for (const id of order) {
+          if (pageMap.has(id)) {
+            ordered.push(pageMap.get(id));
+            pageMap.delete(id);
+          }
+        }
+        for (const rem of pageMap.values()) ordered.push(rem);
+        const now = Date.now();
+        const migDoc = {
+          id: uid('doc'),
+          title: (typeof metaMap.get('docTitle') === 'string' && metaMap.get('docTitle').trim())
+            ? metaMap.get('docTitle').trim()
+            : formatDocTitleNow(),
+          createdAt: now,
+          updatedAt: now,
+          pageCount: ordered.length,
+          thumbDataUrl: ordered[0]?.thumbDataUrl || ordered[0]?.rawDataUrl || '',
+          ocrPreview: ordered.map(p => (p.ocrText || '').trim()).filter(Boolean).join(' ').slice(0, 220),
+          pages: ordered
+        };
+        await idbPut('documents', migDoc);
+        docs = [migDoc];
+      }
+    }
+
+    state.documents = docs.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+    state.activeDocId = null;
+    state.pages = [];
+    state.activePageId = null;
+    state.docTitle = formatDocTitleNow();
+    getEl('docTitleInput').value = state.docTitle;
   } catch (err) {
     console.warn('Không thể khôi phục phiên:', err);
   }
@@ -3860,9 +5096,17 @@ function setCvStatus(mode, label, pct = 0) {
   const pill = getEl('cvStatusPill');
   const txt = getEl('cvStatusText');
   const fill = getEl('cvStatusFill');
-  pill.className = `cv-pill ${mode}`;
-  txt.textContent = label;
-  fill.style.width = `${clamp(pct, 0, 100)}%`;
+  if (pill) pill.className = `cv-pill ${mode}`;
+  if (txt) txt.textContent = label;
+  if (fill) fill.style.width = `${clamp(pct, 0, 100)}%`;
+
+  const hubPill = getEl('hubCvPill');
+  const hubTxt = getEl('hubCvText');
+  if (hubPill) hubPill.className = `cv-pill ${mode}`;
+  if (hubTxt) hubTxt.textContent = mode === 'ready' ? 'OpenCV' : (mode === 'error' ? 'Cơ bản' : 'OpenCV...');
+
+  const setCv = getEl('settingsCvStatus');
+  if (setCv) setCv.textContent = label;
 }
 
 function onCvRuntimeReady() {
@@ -5341,6 +6585,10 @@ function applyTheme(theme, persist = true) {
   if (icon) {
     icon.innerHTML = `<use href="#${state.theme === 'dark' ? 'i-sun' : 'i-moon'}"/>`;
   }
+  const hubIcon = getEl('hubThemeIcon');
+  if (hubIcon) {
+    hubIcon.innerHTML = `<use href="#${state.theme === 'dark' ? 'i-sun' : 'i-moon'}"/>`;
+  }
   const metaTheme = getEl('metaThemeColor');
   if (metaTheme) {
     metaTheme.setAttribute('content', state.theme === 'dark' ? '#161B22' : '#0D9488');
@@ -5414,22 +6662,47 @@ function closeMobileDrawers() {
   updateMobileCropFab();
 }
 
+function updatePageIndicator() {
+  const total = state.pages.length;
+  const idx = state.activePageId ? state.pages.findIndex(p => p.id === state.activePageId) : -1;
+  const lbl = getEl('pageIndicatorLabel');
+  const prevBtn = getEl('btnPrevPage');
+  const nextBtn = getEl('btnNextPage');
+  if (lbl) lbl.textContent = total > 0 ? `${Math.max(1, idx + 1)}/${total}` : '0/0';
+  if (prevBtn) prevBtn.disabled = idx <= 0;
+  if (nextBtn) nextBtn.disabled = idx < 0 || idx >= total - 1;
+}
+
 function updateMobileCropFab() {
   const fab = getEl('mobileCropFab');
   const filterDock = getEl('mobileFilterDock');
+  const floatRow = getEl('editorFloatRow');
+  const editorShell = getEl('editorView');
   const page = getActivePage();
   const drawerOpen = getEl('panelLeft').classList.contains('drawer-open') ||
                      getEl('panelRight').classList.contains('drawer-open');
+  const isMob = window.innerWidth <= 960;
+  const dockShown = !!(isMob && page && state.activeTab === 'filter' && !drawerOpen);
+
   if (fab) {
     fab.classList.toggle('visible', !!(page && state.activeTab === 'crop' && !drawerOpen));
   }
   if (filterDock) {
     filterDock.classList.toggle('visible', !!(page && state.activeTab === 'filter' && !drawerOpen));
   }
+  if (editorShell) {
+    editorShell.classList.toggle('dock-active', dockShown);
+  }
+  if (floatRow) {
+    const showFloat = !!(page && state.activeTab !== 'crop' && !drawerOpen);
+    floatRow.classList.toggle('visible', showFloat);
+    floatRow.classList.toggle('dock-offset', dockShown);
+  }
+  updatePageIndicator();
   // Hide floating zoom bar on mobile when live filter dock is shown to prevent clutter
   const toolbarEl = getEl('stageToolbar');
   if (toolbarEl && page) {
-    const hideForDock = window.innerWidth <= 960 && state.activeTab === 'filter' && !drawerOpen;
+    const hideForDock = isMob && state.activeTab === 'filter' && !drawerOpen;
     toolbarEl.classList.toggle('hidden', hideForDock);
   }
 }
@@ -5547,18 +6820,27 @@ async function renderMainCanvas() {
     return;
   }
 
-  const srcCanvas = isCrop ? cache.orientedCanvas : cache.enhancedCanvas;
+  const comparingOrig = !isCrop && state.compareOriginal && !!cache.warpedCanvas;
+  const cmpBadge = getEl('compareIndicatorBadge');
+  if (cmpBadge) cmpBadge.classList.toggle('visible', comparingOrig);
+  const cmpBtn = getEl('btnCompareToggle');
+  if (cmpBtn) cmpBtn.classList.toggle('active', comparingOrig);
+
+  const srcCanvas = isCrop ? cache.orientedCanvas : (comparingOrig ? cache.warpedCanvas : cache.enhancedCanvas);
   if (!srcCanvas) {
     mainCtx.restore();
     return;
   }
 
   const isMob = window.innerWidth <= 960;
-  const pad = isMob ? 18 : 42;
-  const topPad = isMob ? 46 : 42;
+  const pad = isMob ? 14 : 42;
+  const topPad = isMob ? (comparingOrig ? 42 : 16) : 42;
   const fabShown = isMob && getEl('mobileCropFab')?.classList.contains('visible');
   const filterDockShown = isMob && getEl('mobileFilterDock')?.classList.contains('visible');
-  const bottomPad = isMob ? (fabShown ? 148 : (filterDockShown ? 164 : 66)) : 66;
+  const floatShown = getEl('editorFloatRow')?.classList.contains('visible');
+  const bottomPad = isMob
+    ? (fabShown ? 148 : (filterDockShown ? 216 : (floatShown ? 106 : 66)))
+    : (floatShown ? 106 : 66);
   toolbarEl.classList.toggle('hidden', !!filterDockShown);
   const availW = Math.max(100, cw - pad * 2);
   const availH = Math.max(100, ch - topPad - bottomPad);
@@ -5585,7 +6867,7 @@ async function renderMainCanvas() {
 
   if (isCrop) {
     drawCropOverlay(mainCtx, page.corners, drawX, drawY, drawW, drawH);
-  } else {
+  } else if (!comparingOrig) {
     mainCtx.save();
     mainCtx.translate(drawX, drawY);
     mainCtx.beginPath();
@@ -6258,6 +7540,7 @@ function renderPageList() {
     mobBadge.textContent = String(count);
     mobBadge.classList.toggle('hidden', count === 0);
   }
+  updatePageIndicator();
   list.innerHTML = '';
 
   if (state.pages.length === 0) {
@@ -6362,6 +7645,7 @@ function renderPageList() {
 function selectPage(pageId) {
   state.activePageId = pageId;
   state.selectedSigIndex = -1;
+  state.compareOriginal = false;
   syncInspectorToPage();
   renderPageList();
   fitView();
@@ -6470,13 +7754,16 @@ function syncInspectorToPage() {
 
 /* ==================== FILTER PREVIEWS ==================== */
 const filterPreviewNames = ['original', 'magic', 'bw', 'gray', 'lighten', 'shadow'];
+let lastRenderedFilterPreviewToken = '';
 
 function updateFilterPreviews(page) {
   const cache = renderCache.get(page.id);
   if (!cache || !cache.warpedCanvas) return;
   const key = `${cache.warpedKey}|${state.cvReady ? 1 : 0}`;
-  if (cache.filterPreviewKey === key) return;
+  const domToken = `${page.id}|${key}`;
+  if (lastRenderedFilterPreviewToken === domToken) return;
   cache.filterPreviewKey = key;
+  lastRenderedFilterPreviewToken = domToken;
 
   const src = cache.warpedCanvas;
   const pw = 120;
@@ -6606,7 +7893,7 @@ async function handleImportFiles(fileList) {
       for (let i = 0; i < imgFiles.length; i++) {
         showLoading('Đang nhập hình ảnh...', `Ảnh ${i + 1} / ${imgFiles.length}: ${imgFiles[i].name}`, Math.round(((i + 0.5) / imgFiles.length) * 100));
         const url = await readFileAsDataUrl(imgFiles[i]);
-        await addPageFromDataUrl(url, { autoDetect: true, filter: 'magic', select: true });
+        await addPageFromDataUrl(url, { autoDetect: true, filter: state.defaultFilter || 'magic', select: true });
         added++;
       }
       hideLoading();
@@ -6618,8 +7905,10 @@ async function handleImportFiles(fileList) {
     }
 
     if (added > 0) {
+      setActiveView('editor');
       renderPageList();
       syncInspectorToPage();
+      setActiveTab('filter', false);
       fitView();
       await saveSessionNow();
       showToast(`Đã thêm ${added} trang tài liệu`, 'ok');
@@ -6999,12 +8288,16 @@ function hideCamSinglePreview(resumeAuto = false) {
   }
 }
 
-function openCameraModal(target = 'pages') {
+function openCameraModal(target = 'pages', forceBatch = null) {
   camTarget = target;
   camBatchCaptures = [];
   camPendingShot = null;
   if (target !== 'pages') {
     camBatchMode = false;
+  } else if (forceBatch !== null) {
+    camBatchMode = !!forceBatch;
+  } else {
+    camBatchMode = !!state.defaultCamBatch;
   }
   hideCamSinglePreview(false);
   renderBatchStrip();
@@ -7035,10 +8328,11 @@ async function closeCameraModal(commitBatch = true) {
         await addPageFromDataUrl(camBatchCaptures[i], {
           autoDetect: true,
           autoStraighten: true,
-          filter: 'magic',
+          filter: state.defaultFilter || 'magic',
           select: true
         });
       }
+      setActiveView('editor');
       renderPageList();
       syncInspectorToPage();
       // Jump straight to live filter strip so user picks filter immediately and saves!
@@ -7050,7 +8344,7 @@ async function closeCameraModal(commitBatch = true) {
       }
       fitView();
       await saveSessionNow();
-      showToast('Chọn bộ lọc phía dưới rồi nhấn Lưu', 'ok', 2800);
+      showToast('Chọn bộ lọc phía dưới rồi nhấn ✓ để lưu', 'ok', 2800);
     } finally {
       hideLoading();
       camBatchCaptures = [];
@@ -7281,9 +8575,11 @@ async function composeIdCardA4() {
       select: true
     });
     getEl('idCardModal').classList.remove('open');
+    setActiveView('editor');
     renderPageList();
     syncInspectorToPage();
     setActiveTab('filter', false);
+    fitView();
     await saveSessionNow();
     showToast('Đã ghép CCCD 2 mặt lên trang A4', 'ok');
   } catch (err) {
@@ -7628,6 +8924,10 @@ function syncExportModalUI() {
     zipBtn.innerHTML = `<svg class="icon icon-sm"><use href="#i-layers"/></svg>Lưu toàn bộ ${total} ảnh (.zip)`;
     zipBtn.disabled = total === 0;
   }
+  const longBtn = getEl('btnExportLongImg');
+  if (longBtn) {
+    longBtn.disabled = total === 0;
+  }
   updateNupSummary();
 }
 
@@ -7946,6 +9246,489 @@ async function exportAllPagesZip() {
   }
 }
 
+async function exportLongImage() {
+  if (state.pages.length === 0) {
+    showToast('Chưa có trang nào để ghép ảnh dài', 'warn');
+    return;
+  }
+  const fmt = getEl('expImgFormat')?.value || 'jpeg';
+  const isPng = fmt === 'png';
+  const mime = isPng ? 'image/png' : 'image/jpeg';
+  const ext = isPng ? 'png' : 'jpg';
+  const TARGET_W = 1240;
+  const GAP = 12;
+  const MAX_H = 14000;
+
+  showLoading('Đang ghép Ảnh dài...', `0 / ${state.pages.length} trang`, 0);
+  try {
+    const rendered = [];
+    for (let i = 0; i < state.pages.length; i++) {
+      showLoading('Đang ghép Ảnh dài...', `Trang ${i + 1} / ${state.pages.length}`, Math.round(((i + 0.35) / state.pages.length) * 80));
+      const c = await renderFinalPageCanvas(state.pages[i], TARGET_W);
+      rendered.push(c);
+    }
+
+    const rawHeights = rendered.map(c => Math.max(1, Math.round((c.height / Math.max(1, c.width)) * TARGET_W)));
+    const totalGap = Math.max(0, rendered.length - 1) * GAP;
+    const rawTotalH = rawHeights.reduce((a, b) => a + b, 0) + totalGap;
+    const scaleFactor = rawTotalH > MAX_H ? (MAX_H / rawTotalH) : 1;
+    const outW = Math.max(1, Math.round(TARGET_W * scaleFactor));
+    const gapPx = Math.round(GAP * scaleFactor);
+    const drawHeights = rawHeights.map(h => Math.max(1, Math.round(h * scaleFactor)));
+    const outH = drawHeights.reduce((a, b) => a + b, 0) + Math.max(0, rendered.length - 1) * gapPx;
+
+    const stitch = document.createElement('canvas');
+    stitch.width = outW;
+    stitch.height = outH;
+    const ctx = stitch.getContext('2d');
+    ctx.fillStyle = '#E2E8F0';
+    ctx.fillRect(0, 0, outW, outH);
+
+    let y = 0;
+    for (let i = 0; i < rendered.length; i++) {
+      const dh = drawHeights[i];
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, y, outW, dh);
+      ctx.drawImage(rendered[i], 0, y, outW, dh);
+      y += dh + gapPx;
+    }
+
+    const blob = await canvasToBlob(stitch, mime, 0.9);
+    const filename = `${getExportBaseName()}_AnhDai_${rendered.length}trang.${ext}`;
+    hideLoading();
+    const res = await saveBlobSmart(blob, filename, mime, ext);
+    if (!res.cancelled) {
+      getEl('exportModal')?.classList.remove('open');
+      showToast(`Đã lưu ${filename}`, 'ok');
+    }
+  } catch (err) {
+    hideLoading();
+    showToast(`Lỗi ghép ảnh dài: ${err.message}`, 'error');
+  }
+}
+
+/* ==================== MULTI-DOC HUB CONTROLLER (CAMSCANNER STYLE) ==================== */
+function escapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  }[ch]));
+}
+
+function setActiveView(view) {
+  state.activeView = view === 'editor' ? 'editor' : 'hub';
+  document.body.setAttribute('data-view', state.activeView);
+  if (state.activeView === 'hub') {
+    state.compareOriginal = false;
+    closeMobileDrawers();
+    renderHubHome();
+    renderHubFiles();
+    updateSettingsStorageInfo();
+  } else {
+    setTimeout(() => {
+      resizeMainCanvas();
+      updateMobileCropFab();
+      scheduleRender();
+    }, 30);
+  }
+}
+
+function setHubTab(tab) {
+  state.hubTab = ['home', 'files', 'tools', 'settings'].includes(tab) ? tab : 'home';
+  document.querySelectorAll('.hub-nav-btn').forEach(b => {
+    b.classList.toggle('active', b.dataset.hubTab === state.hubTab);
+  });
+  document.querySelectorAll('.hub-pane').forEach(p => {
+    p.classList.toggle('active', p.id === `hubPane-${state.hubTab}`);
+  });
+  if (state.hubTab === 'home') renderHubHome();
+  if (state.hubTab === 'files') renderHubFiles();
+  if (state.hubTab === 'settings') updateSettingsStorageInfo();
+}
+
+function createNewDocumentAndOpen(afterAction = null) {
+  state.activeDocId = null;
+  state.pages = [];
+  state.activePageId = null;
+  state.selectedSigIndex = -1;
+  state.compareOriginal = false;
+  state.docTitle = formatDocTitleNow();
+  getEl('docTitleInput').value = state.docTitle;
+  renderCache.clear();
+  renderPageList();
+  syncInspectorToPage();
+  if (afterAction === 'camera') {
+    openCameraModal('pages', state.defaultCamBatch);
+  } else if (afterAction === 'camera-batch') {
+    openCameraModal('pages', true);
+  } else if (afterAction === 'idcard') {
+    getEl('idCardModal')?.classList.add('open');
+  } else if (afterAction === 'import') {
+    getEl('fileInputMain')?.click();
+  } else {
+    setActiveView('editor');
+  }
+}
+
+function openDocumentById(docId, tab = 'filter') {
+  const doc = state.documents.find(d => d.id === docId);
+  if (!doc) return;
+  state.activeDocId = doc.id;
+  state.docTitle = doc.title || formatDocTitleNow();
+  getEl('docTitleInput').value = state.docTitle;
+  renderCache.clear();
+  state.pages = (doc.pages || []).map(p => hydratePage(p));
+  state.activePageId = state.pages[0]?.id || null;
+  state.selectedSigIndex = -1;
+  state.compareOriginal = false;
+
+  setActiveView('editor');
+  renderPageList();
+  syncInspectorToPage();
+  setActiveTab(state.pages.length > 0 ? tab : 'crop', false);
+  const active = getActivePage();
+  if (active) {
+    ensurePageImages(active, true).then(() => {
+      updateFilterPreviews(active);
+      scheduleRender();
+    });
+  }
+  fitView();
+}
+
+async function deleteDocumentById(docId) {
+  const doc = state.documents.find(d => d.id === docId);
+  if (!doc) return;
+  if (!confirm(`Xóa tài liệu "${doc.title}" (${doc.pageCount || doc.pages?.length || 0} trang)?`)) return;
+  state.documents = state.documents.filter(d => d.id !== docId);
+  state.selectedDocIds.delete(docId);
+  if (state.activeDocId === docId) {
+    state.activeDocId = null;
+    state.pages = [];
+    state.activePageId = null;
+  }
+  try {
+    await idbDelete('documents', docId);
+  } catch (err) {
+    console.warn('Xóa document lỗi:', err);
+  }
+  renderHubHome();
+  renderHubFiles();
+  updateSettingsStorageInfo();
+  showToast('Đã xóa tài liệu', 'info', 2000);
+}
+
+async function mergeSelectedDocuments() {
+  const ids = Array.from(state.selectedDocIds);
+  if (ids.length < 2) {
+    showToast('Chọn ít nhất 2 tài liệu để hợp nhất', 'warn');
+    return;
+  }
+  const picked = state.documents.filter(d => ids.includes(d.id));
+  if (picked.length < 2) return;
+  const mergedPages = [];
+  for (const d of picked) {
+    for (const p of (d.pages || [])) {
+      mergedPages.push({ ...p, id: uid('p') });
+    }
+  }
+  const now = Date.now();
+  const newDoc = {
+    id: uid('doc'),
+    title: `Hợp nhất ${formatDocTitleNow()}`,
+    createdAt: now,
+    updatedAt: now,
+    pageCount: mergedPages.length,
+    thumbDataUrl: mergedPages[0]?.thumbDataUrl || mergedPages[0]?.rawDataUrl || '',
+    ocrPreview: mergedPages.map(p => (p.ocrText || '').trim()).filter(Boolean).join(' ').slice(0, 220),
+    pages: mergedPages
+  };
+  await idbPut('documents', newDoc);
+  state.documents.unshift(newDoc);
+  state.selectedDocIds.clear();
+  renderHubHome();
+  renderHubFiles();
+  showToast(`Đã hợp nhất ${picked.length} tài liệu (${mergedPages.length} trang)`, 'ok');
+}
+
+async function quickExportDocPdf(docId, shareMode = false) {
+  const doc = state.documents.find(d => d.id === docId);
+  if (!doc || !(doc.pages || []).length) {
+    showToast('Tài liệu này chưa có trang nào', 'warn');
+    return;
+  }
+  const prevState = {
+    docId: state.activeDocId,
+    title: state.docTitle,
+    pages: state.pages,
+    activePageId: state.activePageId
+  };
+  state.activeDocId = doc.id;
+  state.docTitle = doc.title;
+  state.pages = doc.pages.map(p => hydratePage(p));
+  state.activePageId = state.pages[0]?.id || null;
+  getEl('expFileName').value = doc.title;
+  getEl('expPdfScope').value = 'all';
+  try {
+    if (shareMode) await sharePdfDocument();
+    else await exportPdfDocument();
+  } finally {
+    state.activeDocId = prevState.docId;
+    state.docTitle = prevState.title;
+    state.pages = prevState.pages;
+    state.activePageId = prevState.activePageId;
+    getEl('docTitleInput').value = prevState.title;
+  }
+}
+
+function getFilteredDocs(query, sortBy = 'newest') {
+  const q = (query || '').trim().toLowerCase();
+  let list = state.documents.slice();
+  if (q) {
+    list = list.filter(d => {
+      const t = (d.title || '').toLowerCase();
+      const ocr = (d.ocrPreview || '').toLowerCase();
+      return t.includes(q) || ocr.includes(q);
+    });
+  }
+  if (sortBy === 'name') {
+    list.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'vi'));
+  } else {
+    list.sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+  }
+  return list;
+}
+
+function createDocCardElement(doc, opts = {}) {
+  const card = document.createElement('div');
+  const isSel = state.selectedDocIds.has(doc.id);
+  card.className = `doc-card${isSel ? ' selected' : ''}`;
+  const pagesCount = doc.pageCount || (doc.pages ? doc.pages.length : 0);
+
+  const top = document.createElement('div');
+  top.className = 'doc-card-top';
+
+  if (opts.showCheckbox) {
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.className = 'doc-card-check';
+    cb.checked = isSel;
+    cb.addEventListener('click', (e) => e.stopPropagation());
+    cb.addEventListener('change', () => {
+      if (cb.checked) state.selectedDocIds.add(doc.id);
+      else state.selectedDocIds.delete(doc.id);
+      renderHubFiles();
+    });
+    top.appendChild(cb);
+  }
+
+  const thumb = document.createElement('div');
+  thumb.className = 'doc-card-thumb';
+  if (doc.thumbDataUrl) {
+    const img = document.createElement('img');
+    img.src = doc.thumbDataUrl;
+    img.alt = doc.title;
+    img.loading = 'lazy';
+    thumb.appendChild(img);
+  } else {
+    thumb.innerHTML = '<svg class="icon" style="color:var(--text-muted);"><use href="#i-file"/></svg>';
+  }
+
+  const info = document.createElement('div');
+  info.className = 'doc-card-info';
+  const titleEl = document.createElement('div');
+  titleEl.className = 'doc-card-title';
+  titleEl.textContent = doc.title || 'ScanPro';
+  const metaEl = document.createElement('div');
+  metaEl.className = 'doc-card-meta';
+  metaEl.innerHTML = `<span>${escapeHtml(formatDateTimeShort(doc.updatedAt || doc.createdAt))}</span><span>·</span><span style="display:inline-flex;align-items:center;gap:3px;"><svg class="icon" style="width:12px;height:12px;"><use href="#i-layers"/></svg>${pagesCount}</span>`;
+  info.appendChild(titleEl);
+  info.appendChild(metaEl);
+  if (doc.ocrPreview) {
+    const snip = document.createElement('div');
+    snip.className = 'doc-card-snippet';
+    snip.textContent = doc.ocrPreview;
+    info.appendChild(snip);
+  }
+
+  const delBtn = document.createElement('button');
+  delBtn.type = 'button';
+  delBtn.className = 'doc-card-del';
+  delBtn.title = 'Xóa tài liệu';
+  delBtn.innerHTML = '<svg class="icon icon-sm"><use href="#i-trash"/></svg>';
+  delBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    deleteDocumentById(doc.id);
+  });
+
+  top.appendChild(thumb);
+  top.appendChild(info);
+  top.appendChild(delBtn);
+  top.addEventListener('click', () => openDocumentById(doc.id, 'filter'));
+  card.appendChild(top);
+
+  if (opts.showActions) {
+    const acts = document.createElement('div');
+    acts.className = 'doc-card-actions';
+
+    const btnShare = document.createElement('button');
+    btnShare.type = 'button';
+    btnShare.className = 'btn';
+    btnShare.innerHTML = '<svg class="icon icon-sm"><use href="#i-share"/></svg>Chia sẻ';
+    btnShare.addEventListener('click', (e) => {
+      e.stopPropagation();
+      quickExportDocPdf(doc.id, true);
+    });
+
+    const btnPdf = document.createElement('button');
+    btnPdf.type = 'button';
+    btnPdf.className = 'btn accent-act';
+    btnPdf.innerHTML = '<svg class="icon icon-sm"><use href="#i-file"/></svg>PDF';
+    btnPdf.addEventListener('click', (e) => {
+      e.stopPropagation();
+      quickExportDocPdf(doc.id, false);
+    });
+
+    const btnOpen = document.createElement('button');
+    btnOpen.type = 'button';
+    btnOpen.className = 'btn';
+    btnOpen.innerHTML = '<svg class="icon icon-sm"><use href="#i-scan"/></svg>Mở';
+    btnOpen.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openDocumentById(doc.id, 'filter');
+    });
+
+    acts.appendChild(btnShare);
+    acts.appendChild(btnPdf);
+    acts.appendChild(btnOpen);
+    card.appendChild(acts);
+  }
+
+  return card;
+}
+
+function renderHubHome() {
+  const container = getEl('hubRecentList');
+  if (!container) return;
+  const clearBtn = getEl('btnHubSearchClear');
+  if (clearBtn) clearBtn.classList.toggle('hidden', !state.hubSearch.trim());
+
+  const list = getFilteredDocs(state.hubSearch, 'newest').slice(0, 6);
+  container.innerHTML = '';
+  if (list.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'hub-empty-box';
+    empty.innerHTML = state.hubSearch.trim()
+      ? '<h3>Không tìm thấy tài liệu</h3><p>Thử từ khóa khác hoặc quét tài liệu mới.</p>'
+      : '<svg class="icon icon-xl" style="color:var(--accent);"><use href="#i-scan"/></svg><h3>Chưa có tài liệu nào</h3><p>Nhấn nút Camera màu xanh bên dưới hoặc chọn Nhập ảnh / PDF để bắt đầu.</p>';
+    container.appendChild(empty);
+    return;
+  }
+  list.forEach((doc, idx) => {
+    container.appendChild(createDocCardElement(doc, { showActions: idx === 0, showCheckbox: false }));
+  });
+}
+
+function renderHubFiles() {
+  const container = getEl('hubFilesList');
+  if (!container) return;
+  const countEl = getEl('hubFilesCount');
+  const list = getFilteredDocs(state.hubFilesSearch, state.hubSort);
+  if (countEl) countEl.textContent = `${list.length} tài liệu`;
+
+  const selBar = getEl('filesSelectionBar');
+  const selCount = getEl('filesSelCount');
+  if (selBar) selBar.classList.toggle('visible', state.selectedDocIds.size > 0);
+  if (selCount) selCount.textContent = `Đã chọn ${state.selectedDocIds.size}`;
+  const mergeBtn = getEl('btnMergeSelectedDocs');
+  if (mergeBtn) mergeBtn.disabled = state.selectedDocIds.size < 2;
+
+  container.innerHTML = '';
+  if (list.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'hub-empty-box';
+    empty.innerHTML = '<h3>Thư viện trống</h3><p>Tài liệu bạn quét sẽ tự động lưu tại đây trên trình duyệt.</p>';
+    container.appendChild(empty);
+    return;
+  }
+  list.forEach(doc => {
+    container.appendChild(createDocCardElement(doc, { showActions: true, showCheckbox: true }));
+  });
+}
+
+function updateSettingsStorageInfo() {
+  const el = getEl('settingsStorageInfo');
+  if (!el) return;
+  const docCount = state.documents.length;
+  const totalPages = state.documents.reduce((acc, d) => acc + (d.pageCount || d.pages?.length || 0), 0);
+  el.textContent = `${docCount} tài liệu · ${totalPages} trang · 100% lưu cục bộ`;
+}
+
+function handleHubAction(action) {
+  const latestDoc = state.documents[0];
+  switch (action) {
+    case 'camera':
+      createNewDocumentAndOpen('camera');
+      break;
+    case 'camera-batch':
+      createNewDocumentAndOpen('camera-batch');
+      break;
+    case 'import-pdf':
+    case 'import-img':
+      createNewDocumentAndOpen('import');
+      break;
+    case 'idcard':
+      createNewDocumentAndOpen('idcard');
+      break;
+    case 'merge-pdf':
+      setHubTab('files');
+      showToast('Tích chọn 2+ tài liệu rồi nhấn Hợp nhất', 'info', 2800);
+      break;
+    case 'all-tools':
+      setHubTab('tools');
+      break;
+    case 'ocr':
+      if (latestDoc) openDocumentById(latestDoc.id, 'ocr');
+      else createNewDocumentAndOpen('import');
+      break;
+    case 'long-img':
+      if (latestDoc) {
+        openDocumentById(latestDoc.id, 'filter');
+        setTimeout(() => {
+          getEl('exportModal')?.classList.add('open');
+          document.querySelector('#exportTabSeg .seg-btn[data-exp-tab="img"]')?.click();
+          syncExportModalUI();
+        }, 120);
+      } else {
+        showToast('Hãy quét hoặc nhập tài liệu trước khi ghép ảnh dài', 'warn');
+      }
+      break;
+    case 'export-pdf':
+      if (latestDoc) quickExportDocPdf(latestDoc.id, false);
+      else showToast('Chưa có tài liệu nào để xuất PDF', 'warn');
+      break;
+    case 'print':
+      if (latestDoc) {
+        openDocumentById(latestDoc.id, 'filter');
+        setTimeout(() => printDocument(), 180);
+      } else {
+        showToast('Chưa có tài liệu nào để in', 'warn');
+      }
+      break;
+    case 'tool-signature':
+    case 'tool-watermark':
+    case 'tool-eraser':
+    case 'tool-crop': {
+      const targetTab = action.replace('tool-', '');
+      if (latestDoc) openDocumentById(latestDoc.id, targetTab);
+      else {
+        showToast('Hãy quét hoặc nhập ảnh để sử dụng công cụ này', 'info');
+        createNewDocumentAndOpen('camera');
+      }
+      break;
+    }
+  }
+}
+
 async function printDocument() {
   if (state.pages.length === 0) {
     showToast('Chưa có trang nào để in', 'warn');
@@ -8181,6 +9964,157 @@ function bindEvents() {
   getEl('btnShareImg').addEventListener('click', shareCurrentPageImage);
   getEl('btnExportCurrentImg').addEventListener('click', exportCurrentPageImage);
   getEl('btnExportAllZip').addEventListener('click', exportAllPagesZip);
+  getEl('btnExportLongImg').addEventListener('click', exportLongImage);
+
+  // Back to Hub (auto-saves active document)
+  getEl('btnBackToHub').addEventListener('click', async () => {
+    if (state.pages.length > 0) await saveSessionNow();
+    setActiveView('hub');
+    setHubTab('home');
+  });
+
+  // Editor Floating Pager (◀ 1/N ▶) + Compare Toggle / Hold
+  getEl('btnPrevPage').addEventListener('click', () => {
+    const idx = state.pages.findIndex(p => p.id === state.activePageId);
+    if (idx > 0) selectPage(state.pages[idx - 1].id);
+  });
+  getEl('btnNextPage').addEventListener('click', () => {
+    const idx = state.pages.findIndex(p => p.id === state.activePageId);
+    if (idx >= 0 && idx < state.pages.length - 1) selectPage(state.pages[idx + 1].id);
+  });
+  const cmpBtn = getEl('btnCompareToggle');
+  let cmpHoldTimer = null;
+  let cmpHeld = false;
+  let cmpJustHeld = false;
+  cmpBtn.addEventListener('pointerdown', () => {
+    cmpHeld = false;
+    cmpJustHeld = false;
+    clearTimeout(cmpHoldTimer);
+    cmpHoldTimer = setTimeout(() => {
+      cmpHeld = true;
+      cmpJustHeld = true;
+      state.compareOriginal = true;
+      scheduleRender();
+    }, 180);
+  });
+  const endCmpHold = () => {
+    clearTimeout(cmpHoldTimer);
+    if (cmpHeld) {
+      cmpHeld = false;
+      state.compareOriginal = false;
+      scheduleRender();
+    }
+  };
+  cmpBtn.addEventListener('pointerup', endCmpHold);
+  cmpBtn.addEventListener('pointerleave', endCmpHold);
+  cmpBtn.addEventListener('pointercancel', endCmpHold);
+  cmpBtn.addEventListener('click', () => {
+    if (cmpJustHeld) {
+      cmpJustHeld = false;
+      return;
+    }
+    state.compareOriginal = !state.compareOriginal;
+    scheduleRender();
+  });
+
+  // Hub Navigation, Search, Actions, Files & Settings
+  getEl('btnHubToggleTheme').addEventListener('click', () => {
+    applyTheme(state.theme === 'dark' ? 'light' : 'dark', true);
+  });
+  getEl('btnHubCameraFab').addEventListener('click', () => createNewDocumentAndOpen('camera'));
+  document.querySelectorAll('.hub-nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => setHubTab(btn.dataset.hubTab));
+  });
+  document.querySelectorAll('[data-hub-action]').forEach(tile => {
+    tile.addEventListener('click', () => handleHubAction(tile.dataset.hubAction));
+  });
+  getEl('btnHubSeeAll').addEventListener('click', () => setHubTab('files'));
+  getEl('hubSearchInput').addEventListener('input', (e) => {
+    state.hubSearch = e.target.value;
+    renderHubHome();
+  });
+  getEl('btnHubSearchClear').addEventListener('click', () => {
+    state.hubSearch = '';
+    getEl('hubSearchInput').value = '';
+    renderHubHome();
+  });
+  getEl('hubFilesSearch').addEventListener('input', (e) => {
+    state.hubFilesSearch = e.target.value;
+    renderHubFiles();
+  });
+  getEl('hubFilesSort').addEventListener('change', (e) => {
+    state.hubSort = e.target.value;
+    renderHubFiles();
+  });
+  getEl('btnMergeSelectedDocs').addEventListener('click', mergeSelectedDocuments);
+  getEl('btnDeleteSelectedDocs').addEventListener('click', async () => {
+    const ids = Array.from(state.selectedDocIds);
+    if (!ids.length) return;
+    if (!confirm(`Xóa ${ids.length} tài liệu đã chọn?`)) return;
+    for (const id of ids) {
+      await idbDelete('documents', id);
+    }
+    state.documents = state.documents.filter(d => !ids.includes(d.id));
+    state.selectedDocIds.clear();
+    renderHubHome();
+    renderHubFiles();
+    updateSettingsStorageInfo();
+    showToast(`Đã xóa ${ids.length} tài liệu`, 'info');
+  });
+  getEl('btnClearDocSelection').addEventListener('click', () => {
+    state.selectedDocIds.clear();
+    renderHubFiles();
+  });
+
+  // Hub Settings controls
+  getEl('btnSettingsTheme').addEventListener('click', () => {
+    applyTheme(state.theme === 'dark' ? 'light' : 'dark', true);
+  });
+  getEl('selDefaultFilter').value = state.defaultFilter;
+  getEl('selDefaultFilter').addEventListener('change', (e) => {
+    state.defaultFilter = e.target.value;
+    saveSettings();
+    showToast('Đã lưu bộ lọc mặc định', 'ok', 1800);
+  });
+  getEl('selDefaultCamMode').value = state.defaultCamBatch ? 'batch' : 'single';
+  getEl('selDefaultCamMode').addEventListener('change', (e) => {
+    state.defaultCamBatch = e.target.value === 'batch';
+    saveSettings();
+    showToast('Đã lưu chế độ camera mặc định', 'ok', 1800);
+  });
+  getEl('btnSettingsRetryCv').addEventListener('click', () => {
+    if (!state.cvReady) {
+      state.cvFailed = false;
+      initOpenCV();
+    } else {
+      showToast('OpenCV.js đã sẵn sàng', 'ok', 1800);
+    }
+  });
+  getEl('btnSettingsInstall').addEventListener('click', triggerInstallPrompt);
+  getEl('btnHubInstallApp').addEventListener('click', triggerInstallPrompt);
+  getEl('btnSettingsClearAll').addEventListener('click', async () => {
+    if (!confirm('Xóa TOÀN BỘ tài liệu đã lưu trên trình duyệt này?')) return;
+    state.documents = [];
+    state.pages = [];
+    state.activeDocId = null;
+    state.activePageId = null;
+    state.selectedDocIds.clear();
+    renderCache.clear();
+    await idbClear('documents');
+    await idbClear('pages');
+    renderHubHome();
+    renderHubFiles();
+    updateSettingsStorageInfo();
+    showToast('Đã xóa toàn bộ dữ liệu cục bộ', 'ok');
+  });
+
+  // CamScanner Bottom Action Bar shortcuts inside mobile filter dock
+  getEl('btnDockRotL').addEventListener('click', () => getEl('btnQuickRotL').click());
+  getEl('btnDockOcr').addEventListener('click', () => setActiveTab('ocr', true));
+  getEl('btnDockSign').addEventListener('click', () => setActiveTab('signature', true));
+  getEl('btnDockEraser').addEventListener('click', () => setActiveTab('eraser', true));
+  getEl('btnDockWm').addEventListener('click', () => setActiveTab('watermark', true));
+  getEl('btnDockAdjust').addEventListener('click', () => setActiveTab('filter', true));
 
   // Mobile quick crop pill & filter dock buttons
   const retakeActivePage = () => {
@@ -8246,10 +10180,12 @@ function bindEvents() {
   getEl('btnMobNew').addEventListener('click', () => { closeMobileDrawers(); openNewDoc(); });
   getEl('btnConfirmNewDoc').addEventListener('click', async () => {
     const keepSigs = getEl('chkKeepSigs').checked;
+    state.activeDocId = null;
     state.pages = [];
     state.activePageId = null;
     state.selectedSigIndex = -1;
-    state.docTitle = `Tai_lieu_scan_${formatDateCompact()}`;
+    state.compareOriginal = false;
+    state.docTitle = formatDocTitleNow();
     getEl('docTitleInput').value = state.docTitle;
     renderCache.clear();
     if (!keepSigs) {
@@ -8895,6 +10831,7 @@ function isIosSafari() {
 function showInstallUI() {
   if (isStandaloneMode()) return;
   getEl('btnInstallApp')?.classList.remove('hidden');
+  getEl('btnHubInstallApp')?.classList.remove('hidden');
   let dismissed = false;
   try { dismissed = localStorage.getItem('scanpro_install_dismissed') === '1'; } catch (_) {}
   if (!dismissed && window.innerWidth <= 960) {
@@ -8904,6 +10841,7 @@ function showInstallUI() {
 
 function hideInstallUI() {
   getEl('btnInstallApp')?.classList.add('hidden');
+  getEl('btnHubInstallApp')?.classList.add('hidden');
   getEl('pwaInstallBanner')?.classList.add('hidden');
 }
 
@@ -8985,16 +10923,20 @@ async function boot() {
   renderSignatureLibrary();
   renderPageList();
   syncInspectorToPage();
+  setActiveView('hub');
+  setHubTab('home');
   updateMobileCropFab();
   scheduleRender();
   handleLaunchShortcut();
   // Click OpenCV pill to retry if in fallback mode
-  getEl('cvStatusPill').addEventListener('click', () => {
+  const retryCv = () => {
     if (state.cvFailed && !state.cvReady) {
       state.cvFailed = false;
       initOpenCV();
     }
-  });
+  };
+  getEl('cvStatusPill').addEventListener('click', retryCv);
+  getEl('hubCvPill')?.addEventListener('click', retryCv);
 
   // Start OpenCV.js streaming load cleanly after initial page load so UI stays instant
   const scheduleOpenCv = () => setTimeout(initOpenCV, 400);

@@ -1,4 +1,4 @@
-const STATIC_CACHE = 'scanpro-static-v6';
+const STATIC_CACHE = 'scanpro-static-v7';
 const CDN_CACHE = 'scanpro-cdn-v1';
 
 const PRECACHE_URLS = [
