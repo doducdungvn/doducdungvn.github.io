@@ -1611,15 +1611,85 @@ input[type="range"]::-moz-range-thumb {
   white-space: nowrap;
 }
 
+.cam-left-tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cam-right-tools {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: 96px;
+  flex-shrink: 0;
+}
+
+.cam-preview-overlay {
+  position: absolute;
+  inset: 0;
+  background: #000000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.cam-preview-overlay.hidden { display: none; }
+
+.cam-preview-overlay img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+}
+
+.cam-preview-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 14px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+  background: #0F172A;
+  border-top: 1px solid #1F2937;
+  flex-shrink: 0;
+}
+
+.cam-preview-actions.hidden { display: none; }
+
+.cam-preview-actions .btn {
+  height: 46px;
+  font-size: 14px;
+  font-weight: 600;
+  border-radius: 10px;
+}
+
+.cam-btn-retake {
+  background: rgba(239, 68, 68, 0.16);
+  color: #FCA5A5;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+.cam-btn-retake:hover {
+  background: #DC2626;
+  color: #FFFFFF;
+}
+
 @media (max-width: 520px) {
   .camera-modal .modal-header { padding-left: 10px; padding-right: 10px; gap: 6px; }
   .camera-modal .modal-title { font-size: 13px; gap: 5px; white-space: nowrap; overflow: hidden; }
   #camModalTitle { display: none; }
   .cam-mode-pill { font-size: 11.5px; padding: 5px 9px; gap: 4px; }
   .cam-top-controls { gap: 5px; }
-  .shutter-wrap { width: 84px; height: 84px; }
-  .shutter-btn { width: 68px; height: 68px; }
-  .shutter-btn::after { width: 52px; height: 52px; }
+  .camera-controls { padding: 12px 12px calc(14px + env(safe-area-inset-bottom, 0px)); gap: 6px; }
+  .cam-left-tools { gap: 6px; }
+  .cam-btn-circle { width: 38px; height: 38px; }
+  .cam-right-tools { min-width: 0; gap: 4px; }
+  #btnCamDone { padding: 0 10px; font-size: 12px; height: 38px; }
+  .shutter-wrap { width: 74px; height: 74px; }
+  .shutter-btn { width: 60px; height: 60px; }
+  .shutter-btn::after { width: 46px; height: 46px; }
   .cam-auto-hud { font-size: 12px; padding: 5px 12px; top: 10px; }
 }
 
@@ -1635,13 +1705,36 @@ input[type="range"]::-moz-range-thumb {
 
 .batch-strip.hidden { display: none; }
 
+.batch-thumb-wrap {
+  position: relative;
+  width: 44px;
+  height: 56px;
+  flex-shrink: 0;
+}
+
 .batch-thumb {
-  width: 40px;
-  height: 52px;
-  border-radius: 4px;
+  width: 100%;
+  height: 100%;
+  border-radius: 5px;
   object-fit: cover;
   border: 1px solid rgba(255, 255, 255, 0.35);
-  flex-shrink: 0;
+  display: block;
+}
+
+.batch-thumb-del {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: #DC2626;
+  color: #FFFFFF;
+  border: 1.5px solid #0F172A;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
 }
 
 /* ID Card Wizard */
@@ -2001,10 +2094,8 @@ input[type="range"]::-moz-range-thumb {
     padding-top: calc(12px + env(safe-area-inset-top, 0px));
   }
   .camera-controls {
-    padding: 14px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+    padding: 12px 12px calc(14px + env(safe-area-inset-bottom, 0px));
   }
-  .shutter-btn { width: 72px; height: 72px; }
-  .shutter-btn::after { width: 54px; height: 54px; }
 
   /* Compact touch-friendly modals on small screens */
   .modal-backdrop { padding: 10px; }
@@ -2046,12 +2137,14 @@ input[type="range"]::-moz-range-thumb {
 .mobile-crop-fab .btn {
   border-radius: 999px;
   height: 36px;
-  padding: 0 13px;
-  font-size: 12.5px;
+  padding: 0 11px;
+  font-size: 12px;
   font-weight: 600;
+  gap: 5px;
 }
 
 @media (max-width: 960px) {
+  .mobile-crop-fab { gap: 5px; padding: 4px 5px; }
   .mobile-crop-fab.visible { display: inline-flex; }
 }
 
@@ -2385,11 +2478,14 @@ input[type="range"]::-moz-range-thumb {
 
       <!-- Mobile Quick Crop Action Pill (only shown on <= 960px in Crop tab when drawer closed) -->
       <div class="mobile-crop-fab" id="mobileCropFab">
+        <button type="button" class="btn btn-danger" id="btnMobRetake" title="Hủy ảnh này và chụp lại">
+          <svg class="icon icon-sm"><use href="#i-camera"/></svg>Chụp lại
+        </button>
         <button type="button" class="btn btn-secondary" id="btnMobAutoDetect">
-          <svg class="icon icon-sm"><use href="#i-wand"/></svg>Tự chọn viền
+          <svg class="icon icon-sm"><use href="#i-wand"/></svg>Tự chọn
         </button>
         <button type="button" class="btn btn-crop" id="btnMobApplyCrop">
-          <svg class="icon icon-sm"><use href="#i-check"/></svg>Áp dụng cắt
+          <svg class="icon icon-sm"><use href="#i-check"/></svg>Áp dụng
         </button>
       </div>
 
@@ -2494,6 +2590,9 @@ input[type="range"]::-moz-range-thumb {
           <div class="sep-line"></div>
           <button type="button" class="btn btn-crop btn-full" id="btnApplyCrop" style="height:38px;font-weight:600;">
             <svg class="icon icon-sm"><use href="#i-check"/></svg>Áp dụng cắt phẳng
+          </button>
+          <button type="button" class="btn btn-danger btn-full" id="btnCropRetake">
+            <svg class="icon icon-sm"><use href="#i-camera"/></svg>Hủy & chụp lại
           </button>
           <div class="info-callout">
             Sau khi áp dụng, trang sẽ được nắn thẳng phối cảnh và chuyển sang tab <strong>Bộ lọc</strong> để làm sạch nền giấy.
@@ -2829,9 +2928,9 @@ input[type="range"]::-moz-range-thumb {
           <svg class="icon icon-sm"><use href="#i-target"/></svg>
           <span id="camAutoLabel">Tự chụp</span>
         </button>
-        <button type="button" class="cam-mode-pill active" id="btnCamBatch" title="Bật/tắt chế độ chụp liên tục nhiều trang">
+        <button type="button" class="cam-mode-pill" id="btnCamBatch" title="Bật/tắt chế độ chụp liên tục nhiều trang">
           <svg class="icon icon-sm"><use href="#i-layers"/></svg>
-          <span id="camBatchLabel">Chụp liên tục</span>
+          <span id="camBatchLabel">Chụp đơn</span>
         </button>
         <button type="button" class="btn btn-ghost btn-icon btn-sm" id="btnCloseCamera" style="color:#E2E8F0;" title="Đóng">
           <svg class="icon"><use href="#i-x"/></svg>
@@ -2866,12 +2965,24 @@ input[type="range"]::-moz-range-thumb {
           </button>
         </div>
       </div>
+      <div class="cam-preview-overlay hidden" id="camPreviewOverlay">
+        <img id="camPreviewImg" alt="Xem trước ảnh vừa chụp">
+      </div>
     </div>
 
     <div class="batch-strip hidden" id="batchStrip"></div>
 
-    <div class="camera-controls">
-      <div style="display:flex;align-items:center;gap:10px;">
+    <div class="cam-preview-actions hidden" id="camPreviewActions">
+      <button type="button" class="btn cam-btn-retake" id="btnCamRetake">
+        <svg class="icon icon-sm"><use href="#i-rot-l"/></svg>Hủy / Chụp lại
+      </button>
+      <button type="button" class="btn btn-primary" id="btnCamUsePhoto">
+        <svg class="icon icon-sm"><use href="#i-check"/></svg>Dùng ảnh này
+      </button>
+    </div>
+
+    <div class="camera-controls" id="camLiveControls">
+      <div class="cam-left-tools">
         <button type="button" class="cam-btn-circle" id="btnCamSwitch" title="Chuyển camera trước / sau">
           <svg class="icon"><use href="#i-switch-cam"/></svg>
         </button>
@@ -2891,8 +3002,8 @@ input[type="range"]::-moz-range-thumb {
         <button type="button" class="shutter-btn" id="btnCamShutter" title="Chụp ảnh"></button>
       </div>
 
-      <div style="display:flex;align-items:center;gap:8px;min-width:110px;justify-content:flex-end;">
-        <button type="button" class="btn btn-primary" id="btnCamDone">
+      <div class="cam-right-tools">
+        <button type="button" class="btn btn-primary hidden" id="btnCamDone">
           <svg class="icon icon-sm"><use href="#i-check"/></svg>
           <span id="camDoneLabel">Hoàn tất</span>
         </button>
@@ -6381,8 +6492,9 @@ let camStream = null;
 let camFacing = 'environment';
 let camGridOn = true;
 let camTorchOn = false;
-let camBatchMode = true;
+let camBatchMode = false;
 let camBatchCaptures = [];
+let camPendingShot = null;
 let camTarget = 'pages'; // 'pages' | 'id-front' | 'id-back'
 
 // Steady-Hold Auto-Capture state (handheld-tuned: 3x3 blur + mean-normalized + leaky integrator)
@@ -6617,29 +6729,112 @@ function stopCameraStream() {
   if (video) video.srcObject = null;
 }
 
+function syncCameraModeUI() {
+  const isBatch = camTarget === 'pages' && camBatchMode;
+  const batchBtn = getEl('btnCamBatch');
+  if (batchBtn) {
+    batchBtn.classList.toggle('active', isBatch);
+    batchBtn.classList.toggle('hidden', camTarget !== 'pages');
+  }
+  const batchLbl = getEl('camBatchLabel');
+  if (batchLbl) batchLbl.textContent = isBatch ? 'Chụp liên tục' : 'Chụp đơn';
+
+  const doneBtn = getEl('btnCamDone');
+  const doneLbl = getEl('camDoneLabel');
+  if (doneBtn) {
+    doneBtn.classList.toggle('hidden', !isBatch);
+    doneBtn.disabled = camBatchCaptures.length === 0;
+  }
+  if (doneLbl) {
+    doneLbl.textContent = camBatchCaptures.length > 0
+      ? `Hoàn tất (${camBatchCaptures.length})`
+      : 'Hoàn tất';
+  }
+}
+
+function renderBatchStrip() {
+  const strip = getEl('batchStrip');
+  if (!strip) return;
+  strip.innerHTML = '';
+  if (camBatchCaptures.length === 0 || !camBatchMode) {
+    strip.classList.add('hidden');
+    syncCameraModeUI();
+    return;
+  }
+  strip.classList.remove('hidden');
+  camBatchCaptures.forEach((url, idx) => {
+    const wrap = document.createElement('div');
+    wrap.className = 'batch-thumb-wrap';
+    const img = document.createElement('img');
+    img.src = url;
+    img.className = 'batch-thumb';
+    img.alt = `Ảnh ${idx + 1}`;
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'batch-thumb-del';
+    del.title = 'Xóa ảnh này';
+    del.innerHTML = '<svg class="icon" style="width:11px;height:11px;"><use href="#i-x"/></svg>';
+    del.addEventListener('click', (e) => {
+      e.stopPropagation();
+      camBatchCaptures.splice(idx, 1);
+      renderBatchStrip();
+    });
+    wrap.append(img, del);
+    strip.appendChild(wrap);
+  });
+  strip.scrollLeft = strip.scrollWidth;
+  syncCameraModeUI();
+}
+
+function showCamSinglePreview(dataUrl) {
+  camPendingShot = dataUrl;
+  stopAutoCaptureLoop();
+  getEl('camPreviewImg').src = dataUrl;
+  getEl('camPreviewOverlay').classList.remove('hidden');
+  getEl('camPreviewActions').classList.remove('hidden');
+  getEl('camLiveControls').classList.add('hidden');
+  getEl('batchStrip').classList.add('hidden');
+}
+
+function hideCamSinglePreview(resumeAuto = false) {
+  camPendingShot = null;
+  getEl('camPreviewOverlay').classList.add('hidden');
+  getEl('camPreviewActions').classList.add('hidden');
+  getEl('camLiveControls').classList.remove('hidden');
+  getEl('camPreviewImg').removeAttribute('src');
+  if (camBatchMode && camBatchCaptures.length > 0) {
+    getEl('batchStrip').classList.remove('hidden');
+  }
+  if (resumeAuto && camAutoMode) {
+    startAutoCaptureLoop();
+  }
+}
+
 function openCameraModal(target = 'pages') {
   camTarget = target;
   camBatchCaptures = [];
-  getEl('batchStrip').innerHTML = '';
-  getEl('batchStrip').classList.add('hidden');
-  getEl('camDoneLabel').textContent = 'Hoàn tất';
+  camPendingShot = null;
+  if (target !== 'pages') {
+    camBatchMode = false;
+  }
+  hideCamSinglePreview(false);
+  renderBatchStrip();
 
   if (target === 'id-front') {
     getEl('camModalTitle').textContent = 'Chụp CCCD — Mặt trước';
-    getEl('btnCamBatch').classList.add('hidden');
   } else if (target === 'id-back') {
     getEl('camModalTitle').textContent = 'Chụp CCCD — Mặt sau';
-    getEl('btnCamBatch').classList.add('hidden');
   } else {
     getEl('camModalTitle').textContent = 'Chụp tài liệu';
-    getEl('btnCamBatch').classList.remove('hidden');
   }
+  syncCameraModeUI();
 
   getEl('cameraModal').classList.add('open');
   startCameraStream();
 }
 
 async function closeCameraModal(commitBatch = true) {
+  hideCamSinglePreview(false);
   stopCameraStream();
   getEl('cameraModal').classList.remove('open');
 
@@ -6687,27 +6882,14 @@ function captureCameraFrame() {
     setAutoRingProgress(0);
   }
 
-  if (camTarget === 'id-front' || camTarget === 'id-back') {
-    const side = camTarget === 'id-front' ? 'front' : 'back';
-    closeCameraModal(false);
-    loadIdCardImage(side, dataUrl);
+  // Single shot (default) or ID card: always show inline preview with Retake / Use Photo
+  if (camTarget === 'id-front' || camTarget === 'id-back' || !camBatchMode) {
+    showCamSinglePreview(dataUrl);
     return;
   }
 
   camBatchCaptures.push(dataUrl);
-  if (!camBatchMode) {
-    closeCameraModal(true);
-    return;
-  }
-
-  const strip = getEl('batchStrip');
-  strip.classList.remove('hidden');
-  const img = document.createElement('img');
-  img.src = dataUrl;
-  img.className = 'batch-thumb';
-  strip.appendChild(img);
-  strip.scrollLeft = strip.scrollWidth;
-  getEl('camDoneLabel').textContent = `Hoàn tất (${camBatchCaptures.length})`;
+  renderBatchStrip();
 }
 
 /* ==================== ID CARD 2-SIDE A4 WIZARD ==================== */
@@ -7617,10 +7799,25 @@ function bindEvents() {
       2000
     );
   });
-  getEl('btnCamBatch').addEventListener('click', (e) => {
+  getEl('btnCamBatch').addEventListener('click', () => {
     camBatchMode = !camBatchMode;
-    e.currentTarget.classList.toggle('active', camBatchMode);
-    getEl('camBatchLabel').textContent = camBatchMode ? 'Chụp liên tục' : 'Chụp đơn';
+    syncCameraModeUI();
+    renderBatchStrip();
+  });
+  getEl('btnCamRetake').addEventListener('click', () => {
+    hideCamSinglePreview(true);
+  });
+  getEl('btnCamUsePhoto').addEventListener('click', () => {
+    const shot = camPendingShot;
+    if (!shot) return;
+    if (camTarget === 'id-front' || camTarget === 'id-back') {
+      const side = camTarget === 'id-front' ? 'front' : 'back';
+      closeCameraModal(false);
+      loadIdCardImage(side, shot);
+      return;
+    }
+    camBatchCaptures = [shot];
+    closeCameraModal(true);
   });
   getEl('btnCamTorch').addEventListener('click', async (e) => {
     if (!camStream) return;
@@ -7705,6 +7902,13 @@ function bindEvents() {
   getEl('btnExportAllZip').addEventListener('click', exportAllPagesZip);
 
   // Mobile quick crop pill buttons
+  const retakeActivePage = () => {
+    const page = getActivePage();
+    if (page) deletePage(page.id);
+    openCameraModal('pages');
+  };
+  getEl('btnMobRetake').addEventListener('click', retakeActivePage);
+  getEl('btnCropRetake').addEventListener('click', retakeActivePage);
   getEl('btnMobAutoDetect').addEventListener('click', () => getEl('btnAutoDetect').click());
   getEl('btnMobApplyCrop').addEventListener('click', () => getEl('btnApplyCrop').click());
 
