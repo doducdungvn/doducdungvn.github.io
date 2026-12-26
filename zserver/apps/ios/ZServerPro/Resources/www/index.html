@@ -1,0 +1,130 @@
+﻿<!DOCTYPE html>
+<html lang="vi" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0">
+  <title>Z-Server Pro — Máy chủ Web Đa Nền Tảng (PC / Android / iOS 18)</title>
+  <meta name="description" content="Quản lý Web Server Multi-Host, WebDAV cho iOS 18, File Manager & Code Editor, Database SQLite, Terminal, API Tester, Cron Scheduler & Live Logs">
+  <meta name="theme-color" content="#0c1018" id="metaThemeColor">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Z-Server Pro">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar">
+      <div class="p-4 border-b" style="border-color: var(--border)">
+        <div class="flex items-center gap-3">
+          <img src="./icon-192.png" alt="Z-Server" class="w-10 h-10 rounded-xl border" style="border-color: var(--border)">
+          <div class="min-w-0">
+            <div class="font-extrabold text-base leading-tight">Z-Server Pro</div>
+            <div class="text-xs text-muted font-medium">PC · Android · iOS 18</div>
+          </div>
+        </div>
+        <div class="mt-3 flex items-center justify-between gap-2 card-flat !p-2.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="sidebarStatusDot" class="status-dot"></span>
+            <span id="sidebarModeLabel" class="text-xs font-bold whitespace-nowrap">Đang kiểm tra…</span>
+          </div>
+          <button class="btn btn-sm !min-h-[30px] !px-2" onclick="window.ZS.openConnectModal()" title="Kết nối Engine">
+            <i class="fa-solid fa-plug text-[11px]"></i>
+          </button>
+        </div>
+      </div>
+
+      <nav class="p-3 flex-1 flex flex-col gap-1" id="sidebarNav">
+        <button class="side-nav-btn active" data-tab="dashboard"><i class="fa-solid fa-gauge-high"></i><span>Tổng quan</span></button>
+        <button class="side-nav-btn" data-tab="hosts"><i class="fa-solid fa-globe"></i><span>Web Hosts</span></button>
+        <button class="side-nav-btn" data-tab="files"><i class="fa-solid fa-folder-open"></i><span>Tệp &amp; Trình sửa</span></button>
+        <button class="side-nav-btn" data-tab="webdav"><i class="fa-solid fa-share-nodes"></i><span>Chia sẻ &amp; WebDAV</span></button>
+        <button class="side-nav-btn" data-tab="db"><i class="fa-solid fa-database"></i><span>Cơ sở dữ liệu</span></button>
+        <button class="side-nav-btn" data-tab="terminal"><i class="fa-solid fa-terminal"></i><span>Terminal &amp; API</span></button>
+        <button class="side-nav-btn" data-tab="cron"><i class="fa-solid fa-clock"></i><span>Lịch chạy</span></button>
+        <button class="side-nav-btn" data-tab="logs"><i class="fa-solid fa-scroll"></i><span>Nhật ký &amp; Backup</span></button>
+        <button class="side-nav-btn" data-tab="settings"><i class="fa-solid fa-gear"></i><span>Cài đặt</span></button>
+      </nav>
+
+      <div class="p-3 border-t" style="border-color: var(--border)">
+        <div class="grid grid-cols-3 gap-1.5" id="sidebarThemeBtns">
+          <button class="btn btn-sm w-full justify-center whitespace-nowrap" data-theme-set="dark" title="Midnight Dark"><i class="fa-solid fa-moon"></i></button>
+          <button class="btn btn-sm w-full justify-center whitespace-nowrap" data-theme-set="oled" title="OLED Black"><i class="fa-solid fa-circle-half-stroke"></i></button>
+          <button class="btn btn-sm w-full justify-center whitespace-nowrap" data-theme-set="light" title="Light Pro"><i class="fa-solid fa-sun"></i></button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-col">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="flex items-center gap-2 min-w-0">
+          <img src="./icon-192.png" alt="Z-Server" class="w-8 h-8 rounded-lg lg:hidden flex-shrink-0">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <h1 id="pageTitle" class="text-[15px] sm:text-lg font-extrabold whitespace-nowrap truncate">Tổng quan</h1>
+              <span id="modeBadge" class="badge badge-muted cursor-pointer flex-shrink-0" onclick="window.ZS.openConnectModal()">
+                <span class="status-dot" id="modeBadgeDot"></span>
+                <span id="modeBadgeText">LOCAL</span>
+              </span>
+            </div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1 flex-shrink-0">
+          <button class="btn btn-icon" onclick="window.ZS.openQuickQr()" title="Mã QR truy cập LAN" aria-label="QR Code">
+            <i class="fa-solid fa-qrcode"></i>
+          </button>
+          <button class="btn btn-icon lg:hidden" onclick="window.ZS.cycleTheme()" title="Đổi giao diện" aria-label="Đổi theme">
+            <i class="fa-solid fa-palette"></i>
+          </button>
+          <button class="btn btn-icon" onclick="window.ZS.refreshCurrent()" title="Làm mới" aria-label="Làm mới">
+            <i class="fa-solid fa-rotate"></i>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content Container -->
+      <main id="mainContent" class="content-scroll"></main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="bottom-nav" id="bottomNav">
+      <button class="bottom-nav-btn active" data-tab="dashboard"><i class="fa-solid fa-gauge-high"></i><span>Tổng quan</span></button>
+      <button class="bottom-nav-btn" data-tab="hosts"><i class="fa-solid fa-globe"></i><span>Hosts</span></button>
+      <button class="bottom-nav-btn" data-tab="files"><i class="fa-solid fa-folder-open"></i><span>Tệp</span></button>
+      <button class="bottom-nav-btn" data-tab="db"><i class="fa-solid fa-database"></i><span>DB</span></button>
+      <button class="bottom-nav-btn" data-tab="__more__"><i class="fa-solid fa-table-cells-large"></i><span>Thêm</span></button>
+    </nav>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Modal Root -->
+  <div id="modalRoot"></div>
+
+  <!-- Hidden file upload inputs -->
+  <input type="file" id="globalFileInput" class="hidden" multiple>
+
+  <script src="./qrcode.js"></script>
+  <script src="./zip-utils.js"></script>
+  <script src="./app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

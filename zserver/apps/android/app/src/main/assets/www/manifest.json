@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "Z-Server Pro — Máy chủ Web Đa Nền Tảng",
+  "short_name": "Z-Server",
+  "description": "Quản lý Web Server Multi-Host, WebDAV cho iOS 18, File Manager & Code Editor, Database SQLite, Terminal, API Tester, Cron Scheduler & Live Logs.",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "background_color": "#0c1018",
+  "theme_color": "#0c1018",
+  "orientation": "any",
+  "lang": "vi",
+  "categories": ["developer", "utilities", "productivity"],
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Web Hosts", "short_name": "Hosts", "url": "./?tab=hosts", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
+    { "name": "Tệp & Code", "short_name": "Tệp", "url": "./?tab=files", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] },
+    { "name": "Database", "short_name": "DB", "url": "./?tab=db", "icons": [{ "src": "./icon-192.png", "sizes": "192x192" }] }
+  ]
+}

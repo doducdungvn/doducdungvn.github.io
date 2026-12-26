@@ -1,0 +1,32 @@
+name: ZServerPro
+options:
+  bundleIdPrefix: com.zserver
+  deploymentTarget:
+    iOS: "18.0"
+  xcodeVersion: "16.0"
+
+targets:
+  ZServerPro:
+    type: application
+    platform: iOS
+    deploymentTarget: "18.0"
+    sources:
+      - path: ZServerPro/Sources
+      - path: ZServerPro/Assets.xcassets
+      - path: ZServerPro/Resources/www
+        type: folder
+        buildPhase: resources
+    info:
+      path: ZServerPro/Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.zserver.pro
+        PRODUCT_NAME: ZServerPro
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.9"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_BITCODE: "NO"
+        CODE_SIGNING_ALLOWED: "NO"
+        CODE_SIGN_IDENTITY: ""

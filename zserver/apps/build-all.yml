@@ -1,0 +1,81 @@
+name: Build Z-Server Pro (PC + Android + iOS 18)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'zserver/**'
+      - '.github/workflows/build-zserver-apps.yml'
+
+jobs:
+  build-windows:
+    name: Windows PC (.exe)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build ZServerPro.exe
+        working-directory: zserver/apps/pc-windows
+        run: cargo build --release
+      - name: Package portable folder
+        shell: pwsh
+        run: |
+          ./zserver/apps/sync-web-assets.ps1
+          Compress-Archive -Path "zserver/dist/pc-windows/*" -DestinationPath "ZServerPro-Windows.zip" -Force
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZServerPro-Windows
+          path: ZServerPro-Windows.zip
+
+  build-android:
+    name: Android (.apk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - name: Sync web assets to Android
+        run: |
+          mkdir -p zserver/apps/android/app/src/main/assets/www
+          for f in index.html styles.css app.js qrcode.js zip-utils.js manifest.json sw.js icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png; do
+            cp "zserver/$f" "zserver/apps/android/app/src/main/assets/www/$f"
+          done
+      - name: Build Debug APK
+        working-directory: zserver/apps/android
+        run: gradle assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZServerPro-Android-APK
+          path: zserver/apps/android/app/build/outputs/apk/debug/app-debug.apk
+
+  build-ios18:
+    name: iOS 18 (.ipa unsigned)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Sync web assets to iOS
+        run: |
+          mkdir -p zserver/apps/ios/ZServerPro/Resources/www
+          for f in index.html styles.css app.js qrcode.js zip-utils.js manifest.json sw.js icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png; do
+            cp "zserver/$f" "zserver/apps/ios/ZServerPro/Resources/www/$f"
+          done
+      - name: Generate Xcode project & Build unsigned IPA
+        working-directory: zserver/apps/ios
+        run: |
+          xcodegen generate
+          xcodebuild -project ZServerPro.xcodeproj -scheme ZServerPro -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          mkdir -p Payload
+          cp -r build/Build/Products/Release-iphoneos/ZServerPro.app Payload/
+          zip -r ZServerPro-iOS18-unsigned.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ZServerPro-iOS18-IPA
+          path: zserver/apps/ios/ZServerPro-iOS18-unsigned.ipa
