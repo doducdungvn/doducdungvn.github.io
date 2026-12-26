@@ -3168,6 +3168,67 @@ body[data-view="editor"] #pwaInstallBanner { display: none !important; }
 .hub-cam-fab:hover { box-shadow: 0 8px 24px rgba(13, 148, 136, 0.5); }
 .hub-cam-fab:active { transform: scale(0.94); }
 .hub-cam-fab .icon { width: 26px; height: 26px; stroke-width: 2; }
+
+/* High-contrast color-coded Save Image vs Save PDF tabs */
+#exportTabSeg {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0;
+  background: transparent;
+  border: none;
+}
+#exportTabSeg .seg-btn {
+  height: 44px;
+  border-radius: 10px;
+  font-weight: 700;
+  font-size: 13px;
+  gap: 6px;
+  border: 1.5px solid transparent;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+#exportTabSeg .seg-btn[data-exp-tab="img"] {
+  background: #E6F7F5;
+  color: #0F766E;
+  border-color: #99F6E4;
+}
+[data-theme="dark"] #exportTabSeg .seg-btn[data-exp-tab="img"] {
+  background: rgba(20, 184, 166, 0.14);
+  color: #5EEAD4;
+  border-color: rgba(45, 212, 191, 0.35);
+}
+#exportTabSeg .seg-btn[data-exp-tab="img"].active {
+  background: #0D9488;
+  color: #FFFFFF;
+  border-color: #0D9488;
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.32);
+}
+#exportTabSeg .seg-btn[data-exp-tab="pdf"] {
+  background: #FEF2F2;
+  color: #B91C1C;
+  border-color: #FECACA;
+}
+[data-theme="dark"] #exportTabSeg .seg-btn[data-exp-tab="pdf"] {
+  background: rgba(239, 68, 68, 0.14);
+  color: #FCA5A5;
+  border-color: rgba(248, 113, 113, 0.35);
+}
+#exportTabSeg .seg-btn[data-exp-tab="pdf"].active {
+  background: #DC2626;
+  color: #FFFFFF;
+  border-color: #DC2626;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.32);
+}
+#btnDoExportPdf {
+  background: #DC2626;
+  border-color: #DC2626;
+  color: #FFFFFF;
+}
+#btnDoExportPdf:hover {
+  background: #B91C1C;
+  border-color: #B91C1C;
+}
 </style>
 </head>
 <body data-view="hub">
@@ -4417,8 +4478,8 @@ body[data-view="editor"] #pwaInstallBanner { display: none !important; }
     </div>
     <div class="modal-body">
       <div class="segmented" id="exportTabSeg">
-        <button type="button" class="seg-btn active" data-exp-tab="pdf"><svg class="icon icon-sm"><use href="#i-file"/></svg>Lưu PDF (Đơn / Nhiều)</button>
-        <button type="button" class="seg-btn" data-exp-tab="img"><svg class="icon icon-sm"><use href="#i-layers"/></svg>Lưu Ảnh (JPG / PNG)</button>
+        <button type="button" class="seg-btn active" data-exp-tab="img"><svg class="icon icon-sm"><use href="#i-layers"/></svg>Lưu Ảnh</button>
+        <button type="button" class="seg-btn" data-exp-tab="pdf"><svg class="icon icon-sm"><use href="#i-file"/></svg>Lưu PDF</button>
       </div>
 
       <div class="field">
@@ -4427,7 +4488,7 @@ body[data-view="editor"] #pwaInstallBanner { display: none !important; }
       </div>
 
       <!-- PDF Options -->
-      <div id="expPdfPane" style="display:flex;flex-direction:column;gap:12px;">
+      <div id="expPdfPane" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
         <div class="field">
           <label for="expPdfScope">Số trang đưa vào tệp PDF</label>
           <select id="expPdfScope" class="select">
@@ -4496,7 +4557,7 @@ body[data-view="editor"] #pwaInstallBanner { display: none !important; }
       </div>
 
       <!-- Image / ZIP Options -->
-      <div id="expImgPane" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+      <div id="expImgPane" style="display:flex;flex-direction:column;gap:12px;">
         <div class="field">
           <label for="expImgFormat">Định dạng ảnh</label>
           <select id="expImgFormat" class="select">
@@ -9926,6 +9987,14 @@ function bindEvents() {
   bindIdCropEvents('back');
 
   // Export / Save & Share Modal
+  const setExportModalTab = (tab) => {
+    const isPdf = tab === 'pdf';
+    document.querySelectorAll('#exportTabSeg .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.expTab === (isPdf ? 'pdf' : 'img'));
+    });
+    getEl('expPdfPane').classList.toggle('hidden', !isPdf);
+    getEl('expImgPane').classList.toggle('hidden', isPdf);
+  };
   const openSaveModal = () => {
     if (state.pages.length === 0) {
       showToast('Chưa có ảnh nào để lưu', 'warn');
@@ -9933,6 +10002,7 @@ function bindEvents() {
     }
     getEl('expFileName').value = state.docTitle || 'Tai_lieu_scan';
     getEl('expPdfScope').value = state.pages.length > 1 ? 'all' : 'single';
+    setExportModalTab('img');
     syncExportModalUI();
     getEl('exportModal').classList.add('open');
   };
@@ -9951,13 +10021,7 @@ function bindEvents() {
   getEl('expPaperSize').addEventListener('change', updateNupSummary);
   getEl('expOrientation').addEventListener('change', updateNupSummary);
   document.querySelectorAll('#exportTabSeg .seg-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('#exportTabSeg .seg-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const isPdf = btn.dataset.expTab === 'pdf';
-      getEl('expPdfPane').classList.toggle('hidden', !isPdf);
-      getEl('expImgPane').classList.toggle('hidden', isPdf);
-    });
+    btn.addEventListener('click', () => setExportModalTab(btn.dataset.expTab));
   });
   getEl('btnDoExportPdf').addEventListener('click', exportPdfDocument);
   getEl('btnSharePdf').addEventListener('click', sharePdfDocument);
